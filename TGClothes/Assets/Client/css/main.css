@@ -55,74 +55,75 @@ html *::-webkit-scrollbar-track {
 @font-face {
     font-family: "HM Sans Latin Regular";
     src: url('../fonts/HM/HM Sans Latin Regular.ttf') format('truetype');
+    font-display: swap;
 }
 
-/*@font-face {
+@font-face {
   font-family: Poppins-Regular;
-  src: url('../fonts/Poppins/Poppins-Regular.ttf'); 
-}*/
+  src: url('../fonts/Poppins/Poppins-Regular.ttf') format('truetype');
+  font-display: swap;
+}
 
 @font-face {
   font-family: Poppins-Light;
-  src: url('../fonts/Poppins/Poppins-Light.ttf'); 
+  src: url('../fonts/Poppins/Poppins-Light.ttf') format('truetype'); 
 }
 
 @font-face {
   font-family: Poppins-ExtraLight;
-  src: url('../fonts/Poppins/Poppins-ExtraLight.ttf'); 
+  src: url('../fonts/Poppins/Poppins-ExtraLight.ttf') format('truetype'); 
 }
 
 @font-face {
   font-family: "HM Sans Latin SemiBold";
-  src: url('../fonts/Poppins/"HM Sans Latin SemiBold".ttf'); 
+  src: url('../fonts/HM/HM Sans Latin SemiBold.ttf') format('truetype');
+  font-display: swap;
 }
 
 @font-face {
   font-family: Poppins-Italic;
-  src: url('../fonts/Poppins/Poppins-Italic.ttf'); 
+  src: url('../fonts/Poppins/Poppins-Italic.ttf') format('truetype'); 
 }
 
 @font-face {
     font-family: "HM Sans Latin Bold";
     src: url('../fonts/HM/HM Sans Latin Bold.ttf') format('truetype');
+    font-display: swap;
 }
-
-/*@font-face {
-  font-family: Poppins-Bold;
-  src: url('../fonts/Poppins/Poppins-Bold.ttf'); 
-}*/
 
 @font-face {
-    font-family: "HM Sans Latin SemiBold";
-    src: url('../fonts/HM/HM Sans Latin SemiBold.ttf') format('truetype');
+  font-family: Poppins-Bold;
+  src: url('../fonts/Poppins/Poppins-Bold.ttf') format('truetype'); 
 }
+
+
 
 @font-face {
   font-family: Poppins-SemiBold;
-  src: url('../fonts/Poppins/Poppins-SemiBold.ttf'); 
+  src: url('../fonts/Poppins/Poppins-SemiBold.ttf') format('truetype'); 
 }
 
 
 /*---------------------------------------------*/
 @font-face {
   font-family: PlayfairDisplay-Regular;
-  src: url('../fonts/PlayfairDisplay/PlayfairDisplay-Regular.ttf'); 
+  src: url('../fonts/PlayfairDisplay/PlayfairDisplay-Regular.ttf') format('truetype'); 
 }
 
 @font-face {
   font-family: PlayfairDisplay-Bold;
-  src: url('../fonts/PlayfairDisplay/PlayfairDisplay-Bold.ttf'); 
+  src: url('../fonts/PlayfairDisplay/PlayfairDisplay-Bold.ttf') format('truetype'); 
 }
 
 /*---------------------------------------------*/
 @font-face {
   font-family: Montserrat-Regular;
-  src: url('../fonts/Montserrat/Montserrat-Regular.ttf'); 
+  src: url('../fonts/Montserrat/Montserrat-Regular.ttf') format('truetype'); 
 }
 
 @font-face {
   font-family: Montserrat-Bold;
-  src: url('../fonts/Montserrat/Montserrat-Bold.ttf'); 
+  src: url('../fonts/Montserrat/Montserrat-Bold.ttf') format('truetype'); 
 }
 
 
@@ -144,6 +145,32 @@ html *::-webkit-scrollbar-track {
 
 
 
+
+/*//////////////////////////////////////////////////////////////////
+[ BODY ]*/
+body {
+  font-family: "HM Sans Latin Regular", Poppins-Regular, Arial, sans-serif !important;
+  font-size: 16px;
+  line-height: 1.6;
+  color: #333;
+  background-color: #fff;
+}
+
+/* Đảm bảo font được áp dụng cho tất cả text */
+* {
+  font-family: "HM Sans Latin Regular", Poppins-Regular, Arial, sans-serif;
+}
+
+/* Font cho các heading */
+h1, h2, h3, h4, h5, h6 {
+  font-family: "HM Sans Latin Bold", Poppins-Bold, Arial, sans-serif;
+}
+
+/* Font cho các text nhỏ */
+.small-text {
+  font-family: "HM Sans Latin Regular", Poppins-Regular, Arial, sans-serif;
+  font-size: 14px;
+}
 
 /*//////////////////////////////////////////////////////////////////
 [ LOADDING ]*/

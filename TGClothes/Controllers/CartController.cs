@@ -19,40 +19,57 @@ namespace TGClothes.Controllers
         private readonly IProductStockService _productSizeService;
         private readonly IOrderDetailService _orderDetailService;
         private readonly IOrderService _orderService;
+        private readonly IAccountService _accountService;
 
         public CartController(
             IProductService productService, 
             ISizeService sizeService, 
             IProductStockService productSizeService, 
             IOrderDetailService orderDetailService, 
-            IOrderService orderService)
+            IOrderService orderService, IAccountService accountService)
         {
             _productService = productService;
             _sizeService = sizeService;
             _productSizeService = productSizeService;
             _orderDetailService = orderDetailService;
             _orderService = orderService;
+            _accountService = accountService;
         }
 
         // GET: Cart
         public ActionResult Index()
         {
-            var cart = Session[CommonConstants.CART_SESSION];
+            var user = (UserLogin)Session[CommonConstants.USER_SESSION];
+            if (user == null)
+            {
+                return RedirectToAction("Login", "User");
+            }
+
+            // Sử dụng session key riêng cho từng user
+            var cartKey = CommonConstants.CART_SESSION + "_" + user.UserId;
+            var cart = Session[cartKey];
             var list = new List<CartItem>();
             if (cart != null)
             {
                 list = (List<CartItem>)cart;
             }
-            ViewBag.SubTotal = SubTotal();
-            ViewBag.Promotion = Promotion();
+            ViewBag.SubTotal = SubTotal(user.UserId);
+            ViewBag.Promotion = Promotion(user.UserId);
             return View(list);
         }
 
         public ActionResult AddToCart(CartModel model)
         {
+            var user = (UserLogin)Session[CommonConstants.USER_SESSION];
+            if (user == null)
+            {
+                return Json(new { success = false, message = "Vui lòng đăng nhập để thêm vào giỏ hàng." }, JsonRequestBehavior.AllowGet);
+            }
+
             var product = _productService.GetProductById(model.ProductId);
             var size = _sizeService.GetSizeById(model.SizeId);
-            var cart = Session[CommonConstants.CART_SESSION];
+            var cartKey = CommonConstants.CART_SESSION + "_" + user.UserId;
+            var cart = Session[cartKey];
             if (cart != null)
             {
                 var list = (List<CartItem>)cart;
@@ -66,9 +83,9 @@ namespace TGClothes.Controllers
                             if (item.Quantity < stock && stock > 0)
                             {
                                 item.Quantity += model.Quantity;
+                                Session[cartKey] = list;
                                 return Json(new { success = true, message = "Thêm vào giỏ hàng thành công." }, JsonRequestBehavior.AllowGet);
                             }
-
                             else
                             {
                                 return Json(new { success = false, message = "Sản phẩm không được vượt quá số lượng tồn." }, JsonRequestBehavior.AllowGet);
@@ -84,11 +101,9 @@ namespace TGClothes.Controllers
                     item.Size = size;
                     item.Quantity = model.Quantity;
                     list.Add(item);
+                    Session[cartKey] = list;
                     return Json(new { success = true, message = "Thêm vào giỏ hàng thành công." }, JsonRequestBehavior.AllowGet);
                 }
-                //gan vao session
-                Session[CommonConstants.CART_SESSION] = list;
-
             }
             else
             {
@@ -100,32 +115,41 @@ namespace TGClothes.Controllers
                 var list = new List<CartItem>();
                 list.Add(item);
                 //gan vao session
-                Session[CommonConstants.CART_SESSION] = list;
-
+                Session[cartKey] = list;
             }
             return Json(new { success = true, message = "Thêm vào giỏ hàng thành công." }, JsonRequestBehavior.AllowGet);
         }
 
         public JsonResult Update(string cartModel)
         {
-            var jsonCart = new JavaScriptSerializer().Deserialize<List<CartItem>>(cartModel);
-            var sessionCart = (List<CartItem>)Session[CommonConstants.CART_SESSION];
-            
-            foreach (var item in sessionCart)
+            var user = (UserLogin)Session[CommonConstants.USER_SESSION];
+            if (user == null)
             {
-                var stock = _productSizeService.GetStock(item.Product.Id, item.Size.Id);
-                var jsonItem = jsonCart.SingleOrDefault(x => x.Product.Id == item.Product.Id && x.Size.Id == item.Size.Id);
-                if (jsonItem != null && jsonItem.Quantity <= stock)
-                {
-                    item.Quantity = jsonItem.Quantity;
-                }
-                else
-                {
-                    TempData["msg"] = "<script>alert('Sản phẩm không được vượt quá số lượng tồn');</script>";
-                    break;
-                }
+                return Json(new { status = false, message = "Vui lòng đăng nhập." }, JsonRequestBehavior.AllowGet);
             }
-            Session[CommonConstants.CART_SESSION] = sessionCart;
+
+            var jsonCart = new JavaScriptSerializer().Deserialize<List<CartItem>>(cartModel);
+            var cartKey = CommonConstants.CART_SESSION + "_" + user.UserId;
+            var sessionCart = (List<CartItem>)Session[cartKey];
+            
+            if (sessionCart != null)
+            {
+                foreach (var item in sessionCart)
+                {
+                    var stock = _productSizeService.GetStock(item.Product.Id, item.Size.Id);
+                    var jsonItem = jsonCart.SingleOrDefault(x => x.Product.Id == item.Product.Id && x.Size.Id == item.Size.Id);
+                    if (jsonItem != null && jsonItem.Quantity <= stock)
+                    {
+                        item.Quantity = jsonItem.Quantity;
+                    }
+                    else
+                    {
+                        TempData["msg"] = "<script>alert('Sản phẩm không được vượt quá số lượng tồn');</script>";
+                        break;
+                    }
+                }
+                Session[cartKey] = sessionCart;
+            }
             return Json(new
             {
                 status = true
@@ -134,9 +158,19 @@ namespace TGClothes.Controllers
 
         public JsonResult Delete(long productId, long sizeId)
         {
-            var sessionCart = (List<CartItem>)Session[CommonConstants.CART_SESSION];
-            sessionCart.RemoveAll(x => x.Product.Id == productId && x.Size.Id == sizeId);
-            Session[CommonConstants.CART_SESSION] = sessionCart;
+            var user = (UserLogin)Session[CommonConstants.USER_SESSION];
+            if (user == null)
+            {
+                return Json(new { status = false, message = "Vui lòng đăng nhập." }, JsonRequestBehavior.AllowGet);
+            }
+
+            var cartKey = CommonConstants.CART_SESSION + "_" + user.UserId;
+            var sessionCart = (List<CartItem>)Session[cartKey];
+            if (sessionCart != null)
+            {
+                sessionCart.RemoveAll(x => x.Product.Id == productId && x.Size.Id == sizeId);
+                Session[cartKey] = sessionCart;
+            }
             return Json(new
             {
                 status = true
@@ -145,7 +179,14 @@ namespace TGClothes.Controllers
 
         public JsonResult DeleteAll()
         {
-            Session[CommonConstants.CART_SESSION] = null;
+            var user = (UserLogin)Session[CommonConstants.USER_SESSION];
+            if (user == null)
+            {
+                return Json(new { status = false, message = "Vui lòng đăng nhập." }, JsonRequestBehavior.AllowGet);
+            }
+
+            var cartKey = CommonConstants.CART_SESSION + "_" + user.UserId;
+            Session[cartKey] = null;
             return Json(new
             {
                 status = true
@@ -154,19 +195,56 @@ namespace TGClothes.Controllers
 
         public ActionResult Payment()
         {
-            if(Session[CommonConstants.USER_SESSION] == null || Session[CommonConstants.USER_SESSION].ToString() == "")
+            var user = (UserLogin)Session[CommonConstants.USER_SESSION];
+            if (user == null)
             {
                 return RedirectToAction("Login", "User");
             }
-            var cart = Session[CommonConstants.CART_SESSION];
+
+            var customer = _accountService.GetUserById(user.UserId);
+            var data = new CustomerInfo()
+            {
+                Name = customer.Name,
+                Email = customer.Email,
+                Phone = customer.Phone,
+                Address = customer.Address
+            };
+
+            var cartKey = CommonConstants.CART_SESSION + "_" + user.UserId;
+            var cart = Session[cartKey];
             var list = new List<CartItem>();
             if (cart != null)
             {
                 list = (List<CartItem>)cart;
             }
-            ViewBag.SubTotal = SubTotal();
-            ViewBag.Promotion = Promotion();
-            return View();
+            
+            // Debug: Log thông tin session
+            System.Diagnostics.Debug.WriteLine($"Payment - UserId: {user.UserId}, CartKey: {cartKey}");
+            System.Diagnostics.Debug.WriteLine($"Cart session exists: {cart != null}");
+            System.Diagnostics.Debug.WriteLine($"Cart items count: {list?.Count ?? 0}");
+            
+            // Kiểm tra nếu giỏ hàng trống
+            if (list == null || list.Count == 0)
+            {
+                TempData["msg"] = "Giỏ hàng trống. Vui lòng thêm sản phẩm vào giỏ hàng trước khi thanh toán.";
+                return RedirectToAction("Index", "Cart");
+            }
+            
+            // Debug: Log thông tin giỏ hàng
+            foreach (var item in list)
+            {
+                System.Diagnostics.Debug.WriteLine($"Product: {item.Product?.Name}, Price: {item.Product?.Price}, PromotionPrice: {item.Product?.PromotionPrice}, Quantity: {item.Quantity}");
+            }
+            
+            var subtotal = SubTotal(user.UserId);
+            var promotion = Promotion(user.UserId);
+            
+            // Debug: Log các giá trị để kiểm tra
+            System.Diagnostics.Debug.WriteLine($"Payment - SubTotal: {subtotal}, Promotion: {promotion}");
+            
+            ViewBag.SubTotal = subtotal;
+            ViewBag.Promotion = promotion;
+            return View(data);
         }
 
         #region COD
@@ -185,7 +263,8 @@ namespace TGClothes.Controllers
             order.PaymentMethod = (int)PaymentMethods.COD;
 
             var id = _orderService.Insert(order);
-            var cart = (List<CartItem>)Session[CommonConstants.CART_SESSION];
+            var cartKey = CommonConstants.CART_SESSION + "_" + user.UserId;
+            var cart = (List<CartItem>)Session[cartKey];
             foreach (var item in cart)
             {
                 var orderDetail = new OrderDetail();
@@ -194,8 +273,8 @@ namespace TGClothes.Controllers
                 orderDetail.SizeId = item.Size.Id;
                 orderDetail.Price = item.Product.PromotionPrice ?? item.Product.Price;
                 orderDetail.Quantity = item.Quantity;
-                orderDetail.TotalQuantity = TotalQuantity();
-                orderDetail.TotalPrice = Total();
+                orderDetail.TotalQuantity = TotalQuantity(user.UserId);
+                orderDetail.TotalPrice = Total(user.UserId);
 
                 var stock = _productSizeService.GetProductSizeByProductIdAndSizeId(item.Product.Id, item.Size.Id);
                 stock.Stock -= orderDetail.Quantity;
@@ -208,10 +287,10 @@ namespace TGClothes.Controllers
             content = content.Replace("{{Phone}}", model.Phone);
             content = content.Replace("{{OrderDate}}", DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss"));
             content = content.Replace("{{Address}}", model.Address);
-            content = content.Replace("{{Total}}", Total().ToString("N0"));
+            content = content.Replace("{{Total}}", Total(user.UserId).ToString("N0"));
 
-            new MailHelper().SendMail(model.Email, "Đơn hàng mới từ TGClothes", content);
-            Session[CommonConstants.CART_SESSION] = null;
+            new MailHelper().SendMail(model.Email, "Đơn hàng mới từ TunaClothes", content);
+            Session[cartKey] = null;
             return Redirect("/hoan-thanh");
         }
         #endregion
@@ -237,7 +316,8 @@ namespace TGClothes.Controllers
             order.PaymentMethod = (int)PaymentMethods.VNPAY;
 
             var id = _orderService.Insert(order);
-            var cart = (List<CartItem>)Session[CommonConstants.CART_SESSION];
+            var cartKey = CommonConstants.CART_SESSION + "_" + user.UserId;
+            var cart = (List<CartItem>)Session[cartKey];
             foreach (var item in cart)
             {
                 var orderDetail = new OrderDetail();
@@ -246,8 +326,8 @@ namespace TGClothes.Controllers
                 orderDetail.SizeId = item.Size.Id;
                 orderDetail.Price = item.Product.PromotionPrice ?? item.Product.Price;
                 orderDetail.Quantity = item.Quantity;
-                orderDetail.TotalQuantity = TotalQuantity();
-                orderDetail.TotalPrice = Total();
+                orderDetail.TotalQuantity = TotalQuantity(user.UserId);
+                orderDetail.TotalPrice = Total(user.UserId);
 
                 var stock = _productSizeService.GetProductSizeByProductIdAndSizeId(item.Product.Id, item.Size.Id);
                 stock.Stock -= orderDetail.Quantity;
@@ -260,7 +340,7 @@ namespace TGClothes.Controllers
             string returnUrl = ConfigurationManager.AppSettings["ReturnUrl"];
             string tmnCode = ConfigurationManager.AppSettings["TmnCode"];
             string hashSecret = ConfigurationManager.AppSettings["HashSecret"];
-            string amount = (Total() * 100).ToString();
+            string amount = (Total(user.UserId) * 100).ToString();
             VnPayLibrary pay = new VnPayLibrary();
 
             pay.AddRequestData("vnp_Version", VnPayLibrary.VERSION); //Phiên bản api mà merchant kết nối. Phiên bản hiện tại là 2.0.0
@@ -311,7 +391,12 @@ namespace TGClothes.Controllers
                 {
                     if (vnp_ResponseCode == "00")
                     {
-                        Session[CommonConstants.CART_SESSION] = null;
+                        var user = (UserLogin)Session[CommonConstants.USER_SESSION];
+                        if (user != null)
+                        {
+                            var cartKey = CommonConstants.CART_SESSION + "_" + user.UserId;
+                            Session[cartKey] = null;
+                        }
                         return Redirect("/hoan-thanh");
                     }
                     else
@@ -350,44 +435,175 @@ namespace TGClothes.Controllers
             return View();
         }
 
-        [ChildActionOnly]
-        public PartialViewResult CartModel()
+        // Action để test và debug giỏ hàng
+        public ActionResult TestCart()
         {
-            var cart = Session[CommonConstants.CART_SESSION];
+            var user = (UserLogin)Session[CommonConstants.USER_SESSION];
+            if (user == null)
+            {
+                return Content("Chưa đăng nhập");
+            }
+
+            var cartKey = CommonConstants.CART_SESSION + "_" + user.UserId;
+            var cart = Session[cartKey];
             var list = new List<CartItem>();
             if (cart != null)
             {
                 list = (List<CartItem>)cart;
             }
+
+            var result = $"UserId: {user.UserId}<br/>";
+            result += $"CartKey: {cartKey}<br/>";
+            result += $"Cart exists: {cart != null}<br/>";
+            result += $"Items count: {list?.Count ?? 0}<br/>";
+            result += $"SubTotal: {SubTotal(user.UserId)}<br/>";
+            result += $"Promotion: {Promotion(user.UserId)}<br/>";
+            result += $"Total: {Total(user.UserId)}<br/><br/>";
+
+            if (list != null && list.Count > 0)
+            {
+                result += "Cart Items:<br/>";
+                foreach (var item in list)
+                {
+                    result += $"Product: {item.Product?.Name}, Price: {item.Product?.Price}, PromotionPrice: {item.Product?.PromotionPrice}, Quantity: {item.Quantity}<br/>";
+                }
+            }
+
+            return Content(result, "text/html");
+        }
+
+        // Action để kiểm tra trạng thái giỏ hàng
+        public JsonResult GetCartStatus()
+        {
+            var user = (UserLogin)Session[CommonConstants.USER_SESSION];
+            if (user == null)
+            {
+                return Json(new { status = false, message = "Chưa đăng nhập" }, JsonRequestBehavior.AllowGet);
+            }
+
+            var cartKey = CommonConstants.CART_SESSION + "_" + user.UserId;
+            var cart = Session[cartKey];
+            var list = new List<CartItem>();
+            if (cart != null)
+            {
+                list = (List<CartItem>)cart;
+            }
+
+            var subtotal = SubTotal(user.UserId);
+            var promotion = Promotion(user.UserId);
+            var total = Total(user.UserId);
+
+            // Debug: Log chi tiết
+            System.Diagnostics.Debug.WriteLine($"GetCartStatus - UserId: {user.UserId}, CartCount: {list.Count}, SubTotal: {subtotal}, Promotion: {promotion}, Total: {total}");
+
+            return Json(new { 
+                status = true, 
+                itemCount = list.Count,
+                subtotal = subtotal,
+                promotion = promotion,
+                total = total,
+                cartItems = list.Select(item => new {
+                    productName = item.Product?.Name,
+                    productPrice = item.Product?.Price,
+                    productPromotionPrice = item.Product?.PromotionPrice,
+                    productPromotion = item.Product?.Promotion,
+                    quantity = item.Quantity
+                }).ToList()
+            }, JsonRequestBehavior.AllowGet);
+        }
+
+        [ChildActionOnly]
+        public PartialViewResult CartModel()
+        {
+            var user = (UserLogin)Session[CommonConstants.USER_SESSION];
+            var list = new List<CartItem>();
+            
+            if (user != null)
+            {
+                var cartKey = CommonConstants.CART_SESSION + "_" + user.UserId;
+                var cart = Session[cartKey];
+                if (cart != null)
+                {
+                    list = (List<CartItem>)cart;
+                }
+            }
+            else
+            {
+                // Nếu không có user, clear tất cả cart sessions để tránh hiển thị dữ liệu cũ
+                var sessionKeys = Session.Keys.Cast<string>().Where(key => key.StartsWith(CommonConstants.CART_SESSION)).ToList();
+                foreach (var key in sessionKeys)
+                {
+                    Session[key] = null;
+                }
+                // Đảm bảo trả về list rỗng
+                list = new List<CartItem>();
+            }
+            
+            // Đảm bảo list không null và force clear nếu không có user
+            if (list == null)
+            {
+                list = new List<CartItem>();
+            }
+            
+            if (user == null)
+            {
+                list.Clear();
+            }
+            
             return PartialView(list);
         }
 
-        private decimal SubTotal()
+        private decimal SubTotal(long userId)
         {
             decimal subtotal = 0;
-            List<CartItem> cart = Session[CommonConstants.CART_SESSION] as List<CartItem>;
-            if (cart != null)
+            var cartKey = CommonConstants.CART_SESSION + "_" + userId;
+            List<CartItem> cart = Session[cartKey] as List<CartItem>;
+            if (cart != null && cart.Count > 0)
             {
-                subtotal = cart.Sum(n => n.Quantity * n.Product.Price.Value);
+                // Tính tổng giá gốc của tất cả sản phẩm
+                foreach (var item in cart)
+                {
+                    if (item.Product != null && item.Product.Price.HasValue)
+                    {
+                        subtotal += item.Quantity * item.Product.Price.Value;
+                    }
+                }
             }
             return subtotal;
         }
 
-        private decimal Promotion()
+        private decimal Promotion(long userId)
         {
             decimal promotion = 0;
-            List<CartItem> cart = Session[CommonConstants.CART_SESSION] as List<CartItem>;
-            if (cart != null)
+            var cartKey = CommonConstants.CART_SESSION + "_" + userId;
+            List<CartItem> cart = Session[cartKey] as List<CartItem>;
+            if (cart != null && cart.Count > 0)
             {
-                promotion = cart.Sum(n => n.Quantity * n.Product.Price.Value * (n.Product.Promotion.HasValue ? n.Product.Promotion.Value : 0) / 100);
+                foreach (var item in cart)
+                {
+                    if (item.Product != null && item.Product.Price.HasValue)
+                    {
+                        // Nếu có giá khuyến mãi, tính số tiền được giảm
+                        if (item.Product.PromotionPrice.HasValue && item.Product.PromotionPrice.Value < item.Product.Price.Value)
+                        {
+                            promotion += item.Quantity * (item.Product.Price.Value - item.Product.PromotionPrice.Value);
+                        }
+                        // Nếu có phần trăm khuyến mãi, tính theo phần trăm
+                        else if (item.Product.Promotion.HasValue && item.Product.Promotion.Value > 0)
+                        {
+                            promotion += item.Quantity * item.Product.Price.Value * item.Product.Promotion.Value / 100;
+                        }
+                    }
+                }
             }
             return promotion;
         }
 
-        private int TotalQuantity()
+        private int TotalQuantity(long userId)
         {
             int total = 0;
-            List<CartItem> cart = Session[CommonConstants.CART_SESSION] as List<CartItem>;
+            var cartKey = CommonConstants.CART_SESSION + "_" + userId;
+            List<CartItem> cart = Session[cartKey] as List<CartItem>;
             if (cart != null)
             {
                 total = cart.Sum(n => n.Quantity);
@@ -395,10 +611,11 @@ namespace TGClothes.Controllers
             return total;
         }
 
-        private decimal Total()
+        private decimal Total(long userId)
         {
             decimal total = 0;
-            List<CartItem> cart = Session[CommonConstants.CART_SESSION] as List<CartItem>;
+            var cartKey = CommonConstants.CART_SESSION + "_" + userId;
+            List<CartItem> cart = Session[cartKey] as List<CartItem>;
             if (cart != null)
             {
                 foreach (var item in cart)

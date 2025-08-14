@@ -1,11 +1,12 @@
 ﻿<!DOCTYPE html>
 <html lang="en">
 <head>
-    <title>Tuna Clothes</title>
+    <title>SP SHOP</title>
+
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <!--===============================================================================================-->
-    <link rel="icon" type="image/png" href="/Assets/Client/images/icons/favicon.png" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'></text></svg>">
     <!--===============================================================================================-->
     <link rel="stylesheet" type="text/css" href="/Assets/Client/css/bootstrap.min.css" />
     <link rel="stylesheet" type="text/css" href="/Assets/Client/vendor/bootstrap/css/bootstrap.min.css">
@@ -37,6 +38,9 @@
     <link rel="stylesheet" type="text/css" href="/Assets/Client/css/main.css">
     <link rel="stylesheet" type="text/css" href="/Assets/Client/css/CustomDetails.css" />
     <link rel="stylesheet" type="text/css" href="/Assets/Client/css/CustomDropdown.css" />
+    <link rel="stylesheet" type="text/css" href="/Assets/Client/css/product-dropdown.css" />
+    <link rel="stylesheet" type="text/css" href="/Assets/Client/css/compact-navigation.css" />
+
     @RenderSection("customCSS", required: false)
     <!--===============================================================================================-->
     <!--Start of Fchat.vn-->
@@ -58,7 +62,7 @@
 
                     <!-- Logo desktop -->
                     <a href="/" class="logo">
-                        <img src="/Assets/Client/images/icons/logo-01.png" />
+                        <img src="/Assets/Client/images/sp-logo.png" alt="Logo" style="height: 80px; width: auto; display: block;">
                     </a>
 
                     <!-- Menu desktop -->
@@ -76,6 +80,28 @@
             </div>
         </div>
     </header>
+
+    <!-- Header Mobile -->
+    <div class="wrap-header-mobile">
+        <!-- Logo mobile -->
+        <a href="/" class="logo-mobile">
+            <img src="/Assets/Client/images/sp-logo.png" alt="Logo" style="height: 60px; width: auto; display: block;">
+        </a>
+
+        <!-- Button show menu -->
+        <div class="btn-show-menu-mobile hamburger hamburger--squeeze">
+            <span class="hamburger-box">
+                <span class="hamburger-inner"></span>
+            </span>
+        </div>
+    </div>
+
+    <!-- Menu Mobile -->
+    <div class="menu-mobile">
+        <ul class="main-menu-m">
+            @{Html.RenderAction("MainMenu", "Home"); }
+        </ul>
+    </div>
 
     <!-- Cart -->
     @{ Html.RenderAction("CartModel", "Cart"); }
@@ -196,7 +222,92 @@
     <!--===============================================================================================-->
     <script src="/Assets/Client/js/main.js"></script>
     <script src="/Assets/Client/js/controller/baseController.js"></script>
+    <script src="/Assets/Client/js/product-dropdown.js"></script>
     <!--===============================================================================================-->
+    
+    <!-- Messenger Chat Button -->
+    <div id="messenger-chat-button" onclick="openMessenger()">
+        <i class="fa fa-comments"></i>
+        <span>Chat với chúng tôi</span>
+    </div>
+    
+    <style>
+        #messenger-chat-button {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: linear-gradient(45deg, #0084ff, #00c6ff);
+            color: white;
+            padding: 15px 20px;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0, 132, 255, 0.3);
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            animation: pulse 2s infinite;
+        }
+        
+        #messenger-chat-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 132, 255, 0.4);
+        }
+        
+        #messenger-chat-button i {
+            font-size: 20px;
+        }
+        
+        @@keyframes pulse {
+            0% {
+                box-shadow: 0 4px 15px rgba(0, 132, 255, 0.3);
+            }
+            50% {
+                box-shadow: 0 4px 20px rgba(0, 132, 255, 0.6);
+            }
+            100% {
+                box-shadow: 0 4px 15px rgba(0, 132, 255, 0.3);
+            }
+        }
+        
+        @@media (max-width: 768px) {
+            #messenger-chat-button {
+                bottom: 15px;
+                right: 15px;
+                padding: 12px 15px;
+                font-size: 12px;
+            }
+            
+            #messenger-chat-button span {
+                display: none;
+            }
+            
+            #messenger-chat-button i {
+                font-size: 18px;
+            }
+        }
+    </style>
+    
+    <script>
+        function openMessenger() {
+            // Mở Facebook Messenger với page của bạn
+            window.open('https://www.facebook.com/share/16y1F47erx/?mibextid=wwXIfr', '_blank');
+        }
+        
+        // Force refresh khi đăng xuất để clear cache
+        $(document).ready(function() {
+            // Kiểm tra nếu có tham số logout trong URL
+            var urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('logout') === 'true') {
+                // Force refresh trang
+                window.location.reload(true);
+            }
+        });
+    </script>
+    
     @RenderSection("jsFooter", required: false)
 </body>
 </html>

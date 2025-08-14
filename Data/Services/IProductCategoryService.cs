@@ -16,6 +16,8 @@ namespace Data.Services
         IEnumerable<ProductCategory> GetAllPaging(int page, int pageSize);
         bool Update(ProductCategory productCategory);
         ProductCategory GetProductCategoryById(long id);
+        ProductCategory GetProductCategoryByMetaTitle(string metaTitle);
+        void FixDuplicateMetaTitles();
         bool Delete(long id);
         bool ChangeStatus(long id);
     }

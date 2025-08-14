@@ -86,7 +86,7 @@ namespace TGClothes.Areas.Admin.Controllers
 
         [HttpPost]
         [ValidateInput(false)]
-        public ActionResult Create(ProductModel model, long? ParentId)
+        public ActionResult Create(ProductModel model, long? CategoryId)
         {
             if (ModelState.IsValid)
             {
@@ -102,7 +102,7 @@ namespace TGClothes.Areas.Admin.Controllers
                     OriginalPrice = model.Product.OriginalPrice,
                     Promotion = model.Product.Promotion,
                     PromotionPrice = model.Product.Price - (model.Product.Price * model.Product.Promotion / 100),
-                    CategoryId = ParentId,
+                    CategoryId = CategoryId,
                     CreatedDate = DateTime.Now,
                     Status = true,
                 };
@@ -148,7 +148,8 @@ namespace TGClothes.Areas.Admin.Controllers
                     ModelState.AddModelError("", "Thêm mới sản phẩm không thành công.");
                 }
             }
-            return View("Index");
+            SetViewBag();
+            return View(model);
         }
 
         [HttpGet]
@@ -261,7 +262,7 @@ namespace TGClothes.Areas.Admin.Controllers
                 }
             }
             SetViewBag(model.Product.CategoryId);
-            return View("Index");
+            return View(model);
         }
 
         public ActionResult Detail(long id)
@@ -282,11 +283,17 @@ namespace TGClothes.Areas.Admin.Controllers
             return View();
         }
 
-        [HttpDelete]
-        public ActionResult Delete(long id)
+        public JsonResult Delete(long id)
         {
-            _productService.Delete(id);
-            return RedirectToAction("Index");
+            var check = _productService.Delete(id);
+            if (check)
+            {
+                return Json(new { status = true, message = "Xóa thành công" });
+            }
+            else
+            {
+                return Json(new { status = false, message = "Sản phẩm đã được bán, không thể xóa khỏi CSDL" });
+            }
         }
 
         [HttpPost]
@@ -303,6 +310,19 @@ namespace TGClothes.Areas.Admin.Controllers
         {
             var productCategories = _productCategoryService.GetAll();
             var sizes = _sizeService.GetAll();
+            
+            // Debug: Kiểm tra dữ liệu
+            System.Diagnostics.Debug.WriteLine($"Total categories: {productCategories.Count}");
+            
+            // Tách danh mục cha và danh mục con
+            var parentCategories = productCategories.Where(x => x.ParentId == null).ToList();
+            var childCategories = productCategories.Where(x => x.ParentId != null).ToList();
+            
+            System.Diagnostics.Debug.WriteLine($"Parent categories: {parentCategories.Count}");
+            System.Diagnostics.Debug.WriteLine($"Child categories: {childCategories.Count}");
+            
+            ViewBag.ParentCategories = parentCategories;
+            ViewBag.ChildCategories = childCategories;
             ViewBag.CategoryId = new SelectList(productCategories, "Id", "Name", selectedId);
             ViewBag.Sizes = sizes;
         }

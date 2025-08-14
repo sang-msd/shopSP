@@ -11,7 +11,7 @@
         <div class="row">
             <div class="col-lg-10 col-xl-7 bor10 m-l-25 m-r--38">
                 <div class="m-lr-0-xl m-tb-30">
-                    <h4 class="mtext-105 cl2 txt-center p-b-30">
+                    <h4 class="mtext-109 cl2 txt-center p-b-30">
                         Thông tin người nhận
                     </h4>
                     @using (Html.BeginForm())
@@ -41,20 +41,7 @@
                         </div>
                         @Html.ValidationMessageFor(model => model.Address, "", new { @class = "text-danger stext-111 plh3 size-116" })
 
-                        @*<div class="bor8 m-b-20 how-pos4-parent">
-                                <span class="how-pos4 pointer-none lnr lnr-envelope"></span>
-                                <input class="stext-111 cl2 plh3 size-116 p-l-62 p-r-30" type="email" name="email" placeholder="Nhập email" required>
-                            </div>
-                            <div class="bor8 m-b-20 how-pos4-parent">
-                                <span class="how-pos4 pointer-none lnr lnr-phone-handset"></span>
-                                <input class="stext-111 cl2 plh3 size-116 p-l-62 p-r-30" type="text" name="phone" placeholder="Nhập số điện thoại" required>
-                            </div>
-                            <div class="bor8 m-b-20 how-pos4-parent">
-                                <span class="how-pos4 pointer-none lnr lnr-map-marker"></span>
-                                <input class="stext-111 cl2 plh3 size-116 p-l-62 p-r-30" type="text" name="address" placeholder="Nhập địa chỉ giao hàng" required>
-                            </div>*@
-
-                        <h4 class="mtext-105 cl2 txt-center p-b-30">
+                        <h4 class="mtext-109 cl2 txt-center p-b-30 p-t-30">
                             Hình thức thanh toán
                         </h4>
                         <div class="p-l-268">
@@ -174,5 +161,56 @@
                 document.getElementById('confirmOrder').setAttribute("formaction", "/Cart/PaymentVnPay");
             }
         }
+        
+        // Kiểm tra và cập nhật giá trị khi trang load
+        $(document).ready(function() {
+            // Log để debug
+            console.log('SubTotal: @subtotal');
+            console.log('Promotion: @promotion');
+            
+            // Luôn gọi API để kiểm tra trạng thái giỏ hàng
+            $.ajax({
+                url: '/Cart/GetCartStatus',
+                type: 'GET',
+                dataType: 'json',
+                success: function(response) {
+                    if (response.status) {
+                        console.log('Cart status:', response);
+                        console.log('Cart items:', response.cartItems);
+                        
+                        // Cập nhật giá trị nếu khác với giá trị hiện tại
+                        if (response.subtotal != @subtotal) {
+                            console.log('Updating subtotal from @subtotal to', response.subtotal);
+                            $('.bor10 .flex-w.flex-t.bor12.p-b-13 .size-208 .mtext-110.cl2').text(response.subtotal.toLocaleString('vi-VN'));
+                        }
+                        if (response.promotion != @promotion) {
+                            console.log('Updating promotion from @promotion to', response.promotion);
+                            $('.bor10 .flex-w.flex-t.bor12.p-t-15.p-b-30 .size-208 .mtext-110.cl2.text-danger').text('-' + response.promotion.toLocaleString('vi-VN'));
+                        }
+                        
+                        // Cập nhật tổng
+                        var finalTotal = response.total;
+                        if (response.subtotal <= 1000000) {
+                            finalTotal += 21000;
+                        }
+                        $('.bor10 .flex-w.flex-t.p-t-27.p-b-33 .size-208 .mtext-110.cl2').text(finalTotal.toLocaleString('vi-VN'));
+                        
+                        // Cập nhật phí giao hàng
+                        var shippingElement = $('.bor10 .flex-w.flex-t.bor12.p-t-15.p-b-30').find('.size-208').eq(1).find('.mtext-110.cl2.text-danger, .stext-112.cl2');
+                        if (response.subtotal > 1000000) {
+                            shippingElement.removeClass('mtext-110 cl2 text-danger').addClass('stext-112 cl2').text('Miễn phí');
+                        } else {
+                            shippingElement.removeClass('stext-112 cl2').addClass('mtext-110 cl2 text-danger').text('21.000');
+                        }
+                    } else {
+                        console.error('Cart status error:', response.message);
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('Failed to get cart status:', error);
+                    console.error('Response:', xhr.responseText);
+                }
+            });
+        });
     </script>
 }

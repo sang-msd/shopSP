@@ -6,10 +6,10 @@
 }
 
 @section header {
-    Chi tiet đơn hàng
+    Chi tiết đơn hàng
 }
 
-<div class="col-lg-12 padding-8 ViewPrint">
+<div class="col-lg-12 p-all-8">
 
     <h3>Thông tin khách hàng</h3>
     @foreach (var item in ViewBag.Customer)
@@ -20,16 +20,16 @@
         <h5>Số điện thoại: @item.Order.Phone</h5>
     }
 
-    <h2>Chi tiết sản phẩm</h2>
+    <h3>Chi tiết sản phẩm</h3>
 
     <table class="table">
         <tr>
-            <th>tên sp</th>
-            <th>hình</th>
-            <th>giá</th>
-            <th>giảm giá</th>
-            <th>giá km</th>
-            <th>số lượng</th>
+            <th>Tên sản phẩm</th>
+            <th>Hình ảnh</th>
+            <th>Giá bán</th>
+            <th>Giảm giá</th>
+            <th>Giá K/m</th>
+            <th>Số lượng</th>
         </tr>
 
         @foreach (var item in ViewBag.OrderDetail)
@@ -41,12 +41,12 @@
                 <td>
                     <img src=" @item.Product.Image" height="100px" />
                 </td>
-                <td>@item.Product.Price vnđ</td>
+                <td>@item.Product.Price</td>
                 <td>
                     @item.Product.Promotion %
                 </td>
                 <td>
-                    @String.Format("{0:N0}", @item.Product.PromotionPrice ?? 0) vnđ
+                    @String.Format("{0:N0}", @item.Product.PromotionPrice ?? 0)
                 </td>
 
                 <td>
@@ -69,7 +69,7 @@
             <td>
                 <strong> Tổng giá tiền</strong>
 
-                @String.Format("{0:N0}", item.TotalPrice) vnđ
+                @String.Format("{0:N0}", item.TotalPrice) đ
             </td>
 
         </tr>

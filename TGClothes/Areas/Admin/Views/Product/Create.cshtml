@@ -66,42 +66,88 @@
 
     <script>
         $(document).ready(function () {
-            // Gửi yêu cầu để lấy danh sách danh mục cha
-            $.ajax({
-                url: '/ProductCategory/GetParentCategories',
-                type: 'GET',
-                dataType: 'json',
-                success: function (data) {
-                    // Xử lý dữ liệu danh mục cha và hiển thị lên dropdown
-                    var dropdown = $('#parentCategoryDropdown');
-                    $.each(data, function (index, item) {
-                        dropdown.append($('<option></option>').val(item.Id).text(item.Name));
+            // Lưu trữ tất cả danh mục con
+            var allChildCategories = @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(ViewBag.ChildCategories));
+            
+            // Xử lý sự kiện khi chọn danh mục cha
+            $('#parentCategoryDropdown').change(function () {
+                var parentId = $(this).val();
+                var childDropdown = $('#childCategoryDropdown');
+                
+                // Xóa tất cả option cũ (trừ option đầu tiên)
+                childDropdown.find('option:not(:first)').remove();
+                
+                if (parentId) {
+                    // Thêm danh mục cha được chọn
+                    var selectedParent = $('#parentCategoryDropdown option:selected');
+                    childDropdown.append('<option value="' + parentId + '">' + selectedParent.text() + ' (Danh mục cha)</option>');
+                    
+                    // Lọc danh mục con theo danh mục cha
+                    var filteredChildren = allChildCategories.filter(function(category) {
+                        return category.ParentId == parentId;
+                    });
+                    
+                    // Thêm danh mục con vào dropdown
+                    filteredChildren.forEach(function(category) {
+                        childDropdown.append('<option value="' + category.Id + '">' + category.Name + '</option>');
                     });
                 }
             });
+            
+            // Format số với dấu phẩy
+            function formatNumber(num) {
+                return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+            }
 
-        // Xử lý sự kiện khi chọn danh mục cha
-        $('#parentCategoryDropdown').change(function () {
-                var parentId = $(this).val();
+            // Loại bỏ dấu phẩy từ số
+            function removeCommas(str) {
+                return str.replace(/,/g, '');
+            }
 
-        // Gửi yêu cầu để lấy danh sách danh mục con của danh mục cha đã chọn
-        $.ajax({
-            url: '/ProductCategory/GetChildCategories',
-        type: 'GET',
-        dataType: 'json',
-        data: {parentId: parentId },
-        success: function (data) {
-                        // Xử lý dữ liệu danh mục con và hiển thị lên dropdown
-                        var dropdown = $('#childCategoryDropdown');
-        dropdown.empty(); // Xóa các danh mục con hiện tại (nếu có)
-        $.each(data, function (index, item) {
-            dropdown.append($('<option></option>').val(item.Id).text(item.Name));
-                        });
-                    }
-                });
+            // Xử lý input giá nhập
+            $('#originalPrice').on('input', function() {
+                var value = $(this).val();
+                // Loại bỏ tất cả ký tự không phải số
+                value = value.replace(/[^\d]/g, '');
+                if (value) {
+                    // Format lại với dấu phẩy
+                    $(this).val(formatNumber(value));
+                }
             });
 
-        $('#parentCategoryDropdown').trigger('change');
+            // Xử lý input giá bán
+            $('#price').on('input', function() {
+                var value = $(this).val();
+                // Loại bỏ tất cả ký tự không phải số
+                value = value.replace(/[^\d]/g, '');
+                if (value) {
+                    // Format lại với dấu phẩy
+                    $(this).val(formatNumber(value));
+                }
+            });
+
+            // Validation function
+            window.validateForm = function() {
+                var categoryId = $('#childCategoryDropdown').val();
+                if (!categoryId) {
+                    alert('Vui lòng chọn danh mục cho sản phẩm!');
+                    return false;
+                }
+
+                // Loại bỏ dấu phẩy trước khi submit
+                var originalPrice = $('#originalPrice').val();
+                var price = $('#price').val();
+                
+                if (originalPrice) {
+                    $('#originalPrice').val(removeCommas(originalPrice));
+                }
+                
+                if (price) {
+                    $('#price').val(removeCommas(price));
+                }
+
+                return true;
+            };
         });
     </script>
 }
@@ -129,15 +175,44 @@
             <br />
             <div class="col-md-4">
                 <label for="parentCategoryDropdown">Danh mục cha:</label>
-                <select id="parentCategoryDropdown">
+                <select id="parentCategoryDropdown" class="form-control">
                     <option value="">-- Chọn danh mục cha --</option>
+                    @if (ViewBag.ParentCategories != null)
+                    {
+                        foreach (var category in ViewBag.ParentCategories)
+                        {
+                            <option value="@category.Id">@category.Name</option>
+                        }
+                    }
                 </select>
             </div>
             <div class="col-md-4">
-                <label for="childCategoryDropdown">Danh mục con:</label>
-                <select id="childCategoryDropdown" name="ParentId">
-                    <option value="">-- Chọn danh mục con --</option>
+                <label for="childCategoryDropdown">Danh mục:</label>
+                <select id="childCategoryDropdown" name="CategoryId" class="form-control">
+                    <option value="">-- Chọn danh mục --</option>
+                    @if (ViewBag.ParentCategories != null)
+                    {
+                        foreach (var category in ViewBag.ParentCategories)
+                        {
+                            <option value="@category.Id" class="parent-category">@category.Name (Danh mục cha)</option>
+                        }
+                    }
+                    @if (ViewBag.ChildCategories != null)
+                    {
+                        foreach (var category in ViewBag.ChildCategories)
+                        {
+                            <option value="@category.Id" class="child-category" data-parent="@category.ParentId">@category.Name</option>
+                        }
+                    }
                 </select>
+                @if (ViewBag.ParentCategories == null)
+                {
+                    <small class="text-danger">Không có dữ liệu danh mục cha</small>
+                }
+                @if (ViewBag.ChildCategories == null)
+                {
+                    <small class="text-danger">Không có dữ liệu danh mục con</small>
+                }
             </div>
         </div>
         <div class="col-md-6">
@@ -183,7 +258,7 @@
     <div class="form-group">
         Giá nhập
         <div class="col-md-10">
-            @Html.TextBoxFor(model => model.Product.OriginalPrice, new { htmlAttributes = new { @class = "form-control" } })
+            @Html.TextBoxFor(model => model.Product.OriginalPrice, new { htmlAttributes = new { @class = "form-control", @id = "originalPrice", @placeholder = "Nhập giá nhập" } })
             @Html.ValidationMessageFor(model => model.Product.OriginalPrice, "", new { @class = "text-danger" })
         </div>
     </div>
@@ -191,15 +266,15 @@
     <div class="form-group">
         Giá bán
         <div class="col-md-10">
-            @Html.TextBoxFor(model => model.Product.Price, new { htmlAttributes = new { @class = "form-control" } })
+            @Html.TextBoxFor(model => model.Product.Price, new { htmlAttributes = new { @class = "form-control", @id = "price", @placeholder = "Nhập giá bán" } })
             @Html.ValidationMessageFor(model => model.Product.Price, "", new { @class = "text-danger" })
         </div>
     </div>
 
     <div class="form-group">
-        Khuyến mại
+        Khuyến mại (%)
         <div class="col-md-10">
-            @Html.TextBoxFor(model => model.Product.Promotion, new { htmlAttributes = new { @class = "form-control" } })
+            @Html.TextBoxFor(model => model.Product.Promotion, new { htmlAttributes = new { @class = "form-control", @placeholder = "Nhập số phần trăm khuyến mại" } })
             @Html.ValidationMessageFor(model => model.Product.Promotion, "", new { @class = "text-danger" })
         </div>
     </div>
@@ -216,7 +291,7 @@
 
     <div class="form-group">
         <div class="col-md-offset-2 col-md-10 d-flex justify-content-end">
-            <input type="submit" value="Thêm mới" class="btn btn-primary mr-2" />
+            <input type="submit" value="Thêm mới" class="btn btn-primary mr-2" onclick="return validateForm()" />
             <a href="@Url.Action("Index", "Product")" class="btn btn-danger mr-2">Quay lại</a>
         </div>
     </div>

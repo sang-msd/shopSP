@@ -31,6 +31,13 @@ namespace TGClothes
           );
 
             routes.MapRoute(
+                name: "Product Category",
+                url: "san-pham/{metatitle}",
+                defaults: new { controller = "Product", action = "ProductByCategory" },
+                namespaces: new[] { "TGClothes.Controllers" }
+            );
+
+            routes.MapRoute(
                name: "Filter Product",
                url: "san-pham/filter",
                defaults: new { controller = "Product", action = "Filter", id = UrlParameter.Optional },
@@ -86,19 +93,16 @@ namespace TGClothes
                 namespaces: new[] { "TGClothes.Controllers" }
             );
 
-            //routes.MapRoute(
-            //    name: "Product Category",
-            //    url: "san-pham/{metatitle}-{productCategoryId}",
-            //    defaults: new { controller = "Product", action = "Category", id = UrlParameter.Optional },
-            //    namespaces: new[] { "TGClothes.Controllers" }
-            //);
-
             routes.MapRoute(
-                name: "Product Category",
-                url: "san-pham/{metatitle}-{id}",
-                defaults: new { controller = "Product", action = "ProductByCategory", id = UrlParameter.Optional },
+                name: "Fix Meta Titles",
+                url: "fix-meta-titles",
+                defaults: new { controller = "Home", action = "FixMetaTitles", id = UrlParameter.Optional },
                 namespaces: new[] { "TGClothes.Controllers" }
             );
+
+
+
+
 
             routes.MapRoute(
                 name: "Search Product",

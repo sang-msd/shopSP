@@ -4,7 +4,7 @@
 <div class="bg0 m-t-23 p-b-70">
     <div class="container">
         <div class="flex-w flex-sb-m p-b-23">
-            @{Html.RenderAction("ProductCategory", "Product");}
+            
 
             <div class="flex-w flex-c-m m-tb-10">
                 <div class="flex-c-m stext-106 cl6 size-104 bor4 pointer hov-btn3 trans-04 m-r-8 m-tb-4 js-show-filter">
@@ -68,49 +68,7 @@
                         </ul>
                     </div>
 
-                    <div class="filter-col2 p-r-15 p-b-27" id="sort">
-                        <div class="mtext-102 cl2 p-b-15">
-                            Giá
-                        </div>
 
-                        <ul>
-                            <li class="p-b-6">
-                                <a href="/san-pham/filter?minPrice=0&maxPrice=@Int32.MaxValue" class="filter-link stext-106 trans-04 filter-link-active">
-                                    Tất cả
-                                </a>
-                            </li>
-
-                            <li class="p-b-6">
-                                <a href="/san-pham/filter?minPrice=0&maxPrice=200000" class="filter-link stext-106 trans-04">
-                                    0 - 200,000 đ
-                                </a>
-                            </li>
-
-                            <li class="p-b-6">
-                                <a href="/san-pham/filter?minPrice=200001&maxPrice=400000" class="filter-link stext-106 trans-04">
-                                    200,000 - 400,000 đ
-                                </a>
-                            </li>
-
-                            <li class="p-b-6">
-                                <a href="/san-pham/filter?minPrice=400001&maxPrice=600000" class="filter-link stext-106 trans-04">
-                                    400,000 - 600,000 đ
-                                </a>
-                            </li>
-
-                            <li class="p-b-6">
-                                <a href="/san-pham/filter?minPrice=600001&maxPrice=1000000" class="filter-link stext-106 trans-04">
-                                    600,000 - 1,000,000 đ
-                                </a>
-                            </li>
-
-                            <li class="p-b-6">
-                                <a href="/san-pham/filter?minPrice=1000001&maxPrice=@Int32.MaxValue" class="filter-link stext-106 trans-04">
-                                    1,000,000+ đ
-                                </a>
-                            </li>
-                        </ul>
-                    </div>
                 </div>
             </div>
         </div>
@@ -128,26 +86,23 @@
                             <a href="@url"><img src="@item.Product.Image" alt="@item.Product.MetaTitle" style="object-fit: cover; height: 472px;"></a>
                             @if (dayDiff <= 30)
                             {
-                                <div class="product__sale">
-                                    <span class="mtext-107 cl0">Mới</span>
-                                </div> 
-                             }
-                            else if (item.Product.Promotion.HasValue && item.Product.Promotion != 0)
-                            {
-                                <div class="product__sale">
-                                    <span class="mtext-107 cl0">@item.Product.Promotion%</span>
-                                </div> 
-                            }
-                            else if (item.Stock == 0)
-                            {
-                                <div class="product__sale">
-                                    <span class="mtext-107 cl0">Hết hàng</span>
-                                </div>
-                            }
+                        <div class="product__sale">
+                            <span class="mtext-107 cl0">Mới</span>
+                        </div> }
+                                        else if (item.Stock == 0)
+                                        {
+                        <div class="product__sale">
+                            <span class="mtext-107 cl0">Hết hàng</span>
+                        </div> }
+                                        else if (item.Product.Promotion.HasValue && item.Product.Promotion != 0)
+                                        {
+                        <div class="product__sale">
+                            <span class="mtext-107 cl0">@item.Product.Promotion%</span>
+                        </div>}
 
-                        <a href="#" data-product-id="@item.Product.Id" class="block2-btn flex-c-m stext-103 cl2 size-102 bg0 bor2 hov-btn1 p-lr-15 trans-04 js-show-modal1">
-                            Xem nhanh
-                        </a>
+                            <a href="#" data-product-id="@item.Product.Id" class="block2-btn flex-c-m stext-103 cl2 size-102 bg0 bor2 hov-btn1 p-lr-15 trans-04 js-show-modal1">
+                                Xem nhanh
+                            </a>
                         </div>
 
                         <div class="block2-txt flex-w flex-t p-t-14">
@@ -160,7 +115,7 @@
                                 {
                                     <div>
                                         <span class="stext-105 cl3">
-                                            @(item.Product.Price.HasValue ? item.Product.Price.Value.ToString("N0") : "Liên hệ")
+                                            @(item.Product.Price.HasValue ? item.Product.Price.Value.ToString("N0") + " VNĐ" : "Liên hệ")
                                         </span>
                                     </div> 
                                 }
@@ -168,10 +123,10 @@
                                 {
                                     <div>
                                         <span class="stext-105 cl3 text-decoration-line-through pr-2">
-                                            @item.Product.Price.Value.ToString("N0")
+                                            @item.Product.Price.Value.ToString("N0") VNĐ
                                         </span>
                                         <span class="stext-105 cl3 text-danger">
-                                            @item.Product.PromotionPrice.Value.ToString("N0")
+                                            @item.Product.PromotionPrice.Value.ToString("N0") VNĐ
                                         </span>
                                     </div>
                                 }

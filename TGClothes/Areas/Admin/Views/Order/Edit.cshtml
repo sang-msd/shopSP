@@ -34,7 +34,7 @@
             </div>
 
             <div class="form-group">
-                @Html.LabelFor(model => model.PaymentMethod, htmlAttributes: new { @class = "control-label col-md-2" })
+                <label class = "control-label col-md-2">Hình thức thanh toán</label>
                 <div class="col-md-10">
                     <div class="form-control">@Enum.GetName(typeof(PaymentMethods), Model.PaymentMethod)</div>
                     @Html.ValidationMessageFor(model => model.PaymentMethod, "", new { @class = "text-danger" })
@@ -42,7 +42,7 @@
             </div>
 
             <div class="form-group">
-                <label for="status" class="control-label col-md-2">trạng thái:</label>
+                <label for="status" class="control-label col-md-2">Trạng thái</label>
                 <div class="col-md-10">
                     <select name="status" id="status" class="form-control">
                         <option value="@Model.Status" checked>@EnumExtensions.GetDisplayName((OrderStatus)Model.Status)</option>
@@ -56,7 +56,7 @@
             </div>
 
             <div class="form-group">
-                <label class="control-label col-md-2">Ngày Đặt</label>
+                <label class="control-label col-md-2">Ngày đặt</label>
                 <div class="col-md-10">
                     <input type="text" value="@Model.OrderDate.ToString("dd/MM/yyyy HH:mm:ss")" readonly />
                     @Html.ValidationMessageFor(model => model.OrderDate, "", new { @class = "text-danger" })

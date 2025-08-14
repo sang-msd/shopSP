@@ -1,6 +1,7 @@
 ﻿using Common;
 using Data.Services;
 using System.Collections.Generic;
+using System.Linq;
 using System.Web.Mvc;
 using TGClothes.Models;
 
@@ -54,15 +55,47 @@ namespace TGClothes.Controllers
             return PartialView(model);
         }
 
+
+
         [ChildActionOnly]
         public PartialViewResult HeaderCart()
         {
-            var cart = Session[CommonConstants.CART_SESSION];
+            var user = (UserLogin)Session[CommonConstants.USER_SESSION];
             var list = new List<CartItem>();
-            if (cart != null)
+            
+            if (user != null)
             {
-                list = (List<CartItem>)cart;
+                var cartKey = CommonConstants.CART_SESSION + "_" + user.UserId;
+                var cart = Session[cartKey];
+                if (cart != null)
+                {
+                    list = (List<CartItem>)cart;
+                }
             }
+            else
+            {
+                // Nếu không có user, clear tất cả cart sessions để tránh hiển thị dữ liệu cũ
+                var sessionKeys = Session.Keys.Cast<string>().Where(key => key.StartsWith(CommonConstants.CART_SESSION)).ToList();
+                foreach (var key in sessionKeys)
+                {
+                    Session[key] = null;
+                }
+                // Đảm bảo trả về list rỗng
+                list = new List<CartItem>();
+            }
+            
+            // Đảm bảo list không null và có ít nhất 0 items
+            if (list == null)
+            {
+                list = new List<CartItem>();
+            }
+            
+            // Force clear nếu không có user
+            if (user == null)
+            {
+                list.Clear();
+            }
+            
             return PartialView(list);
         }
 
@@ -73,5 +106,13 @@ namespace TGClothes.Controllers
             ViewBag.Category = _categoryService.GetAll();
             return PartialView(model);
         }
+
+        public ActionResult FixMetaTitles()
+        {
+            _productCategoryService.FixDuplicateMetaTitles();
+            return RedirectToAction("Index");
+        }
+
+
     }
 }

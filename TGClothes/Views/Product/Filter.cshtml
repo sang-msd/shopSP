@@ -1,15 +1,13 @@
 ﻿@model List<TGClothes.Models.ProductStockViewModel>
 
 @{ var searchString = ViewBag.Search;
-    var minPrice = ViewBag.MinPrice;
-    var maxPrice = ViewBag.MaxPrice;
     var orderBy = ViewBag.OrderBy; }
 
 <!-- Product -->
 <div class="bg0 m-t-23 p-b-140">
     <div class="container">
         <div class="flex-w flex-sb-m p-b-52">
-            @{Html.RenderAction("ProductCategory", "Product");}
+            
 
             <div class="flex-w flex-c-m m-tb-10">
                 <div class="flex-c-m stext-106 cl6 size-104 bor4 pointer hov-btn3 trans-04 m-r-8 m-tb-4 js-show-filter">
@@ -28,12 +26,18 @@
             <!-- Search product -->
             <div class="dis-none panel-search w-full p-t-10 p-b-15">
                 <div class="bor8 dis-flex p-l-15">
-                    <form action="/san-pham/filter?searchkeyword=@searchString&minPrice=@minPrice&maxPrice=@maxPrice&orderBy=@orderBy" method="get" style="display: contents;">
-                        <button class="size-113 flex-c-m fs-16 cl2 hov-cl1 trans-04">
+                    <form action="@Url.Action("Filter", "Product")" method="get">
+                        <button class="size-113 flex-c-m fs-16 cl2 hov-cl1 trans-04" type="submit">
                             <i class="zmdi zmdi-search"></i>
                         </button>
 
-                        <input class="mtext-107 cl2 size-114 plh2 p-r-15" type="text" id="txtSearch" name="searchkeyword" placeholder="Nhập từ khóa tìm kiếm...">
+                        <input class="mtext-107 cl2 size-114 plh2 p-r-15" type="text" id="txtSearch" name="searchkeyword" placeholder="Nhập từ khóa tìm kiếm..." value="@searchString">
+                        
+
+                        @if (!string.IsNullOrEmpty(orderBy))
+                        {
+                            <input type="hidden" name="orderBy" value="@orderBy" />
+                        }
                     </form>
                 </div>
             </div>
@@ -48,74 +52,32 @@
 
                         <ul>
                             <li class="p-b-6">
-                                <a href="/san-pham/filter?searchkeyword=@searchString&minPrice=@minPrice&maxPrice=@maxPrice&orderBy=date" class="filter-link stext-106 trans-04 filter-link-active">
+                                <a href="/san-pham/filter?searchkeyword=@searchString&orderBy=date" class="filter-link stext-106 trans-04 filter-link-active">
                                     Mặc định
                                 </a>
                             </li>
 
                             <li class="p-b-6">
-                                <a href="/san-pham/filter?searchkeyword=@searchString&minPrice=@minPrice&maxPrice=@maxPrice&orderBy=date_desc" class="filter-link stext-106 trans-04">
+                                <a href="/san-pham/filter?searchkeyword=@searchString&orderBy=date_desc" class="filter-link stext-106 trans-04">
                                     Mới nhất
                                 </a>
                             </li>
 
                             <li class="p-b-6">
-                                <a href="/san-pham/filter?searchkeyword=@searchString&minPrice=@minPrice&maxPrice=@maxPrice&orderBy=price" class="filter-link stext-106 trans-04">
+                                <a href="/san-pham/filter?searchkeyword=@searchString&orderBy=price" class="filter-link stext-106 trans-04">
                                     Giá: Thấp đến cao
                                 </a>
                             </li>
 
                             <li class="p-b-6">
-                                <a href="/san-pham/filter?searchkeyword=@searchString&minPrice=@minPrice&maxPrice=@maxPrice&orderBy=price_desc" class="filter-link stext-106 trans-04">
+                                <a href="/san-pham/filter?searchkeyword=@searchString&orderBy=price_desc" class="filter-link stext-106 trans-04">
                                     Giá: Cao đến thấp
                                 </a>
                             </li>
                         </ul>
                     </div>
 
-                    <div class="filter-col2 p-r-15 p-b-27" id="sort">
-                        <div class="mtext-102 cl2 p-b-15">
-                            Giá
-                        </div>
 
-                        <ul>
-                            <li class="p-b-6">
-                                <a href="/san-pham/filter?searchkeyword=@searchString&minPrice=0&maxPrice=@Int32.MaxValue&orderBy=@orderBy" class="filter-link stext-106 trans-04 filter-link-active">
-                                    Tất cả
-                                </a>
-                            </li>
-
-                            <li class="p-b-6">
-                                <a href="/san-pham/filter?searchkeyword=@searchString&minPrice=0&maxPrice=200000&orderBy=@orderBy" class="filter-link stext-106 trans-04">
-                                    0 - 200,000 đ
-                                </a>
-                            </li>
-
-                            <li class="p-b-6">
-                                <a href="/san-pham/filter?searchkeyword=@searchString&minPrice=200001&maxPrice=400000&orderBy=@orderBy" class="filter-link stext-106 trans-04">
-                                    200,000 - 400,000 đ
-                                </a>
-                            </li>
-
-                            <li class="p-b-6">
-                                <a href="/san-pham/filter?searchkeyword=@searchString&minPrice=400001&maxPrice=600000&orderBy=@orderBy" class="filter-link stext-106 trans-04">
-                                    400,000 - 600,000 đ
-                                </a>
-                            </li>
-
-                            <li class="p-b-6">
-                                <a href="/san-pham/filter?searchkeyword=@searchString&minPrice=600001&maxPrice=1000000&orderBy=@orderBy" class="filter-link stext-106 trans-04">
-                                    600,000 - 1,000,000 đ
-                                </a>
-                            </li>
-
-                            <li class="p-b-6">
-                                <a href="/san-pham/filter?searchkeyword=@searchString&minPrice=1000001&maxPrice=@Int32.MaxValue&orderBy=@orderBy" class="filter-link stext-106 trans-04">
-                                    1,000,000+ đ
-                                </a>
-                            </li>
-                        </ul>
-                    </div>
                 </div>
             </div>
         </div>
@@ -133,23 +95,23 @@
             <a href="@url"><img src="@item.Product.Image" alt="@item.Product.MetaTitle" style="object-fit: cover; height: 472px;"></a>
             @if (dayDiff <= 7)
             {
-<div class="product__sale">
-    <span class="mtext-107 cl0">Mới</span>
-</div> }
-else if (item.Product.Promotion.HasValue && item.Product.Promotion != 0)
-{
-<div class="product__sale">
-    <span class="mtext-107 cl0">@item.Product.Promotion%</span>
-</div> }
-else if (item.Stock == 0)
-{
-<div class="product__sale">
-    <span class="mtext-107 cl0">Hết hàng</span>
-</div>}
+        <div class="product__sale">
+            <span class="mtext-107 cl0">Mới</span>
+        </div> }
+    else if (item.Stock == 0)
+    {
+        <div class="product__sale">
+            <span class="mtext-107 cl0">Hết hàng</span>
+        </div>}
+    else if (item.Product.Promotion.HasValue && item.Product.Promotion != 0)
+    {
+        <div class="product__sale">
+            <span class="mtext-107 cl0">@item.Product.Promotion%</span>
+        </div>          }
 
-        <a href="#" data-product-id="@item.Product.Id" class="block2-btn flex-c-m stext-103 cl2 size-102 bg0 bor2 hov-btn1 p-lr-15 trans-04 js-show-modal1">
-            Xem nhanh
-        </a>
+            <a href="#" data-product-id="@item.Product.Id" class="block2-btn flex-c-m stext-103 cl2 size-102 bg0 bor2 hov-btn1 p-lr-15 trans-04 js-show-modal1">
+                Xem nhanh
+            </a>
         </div>
 
         <div class="block2-txt flex-w flex-t p-t-14">
@@ -162,17 +124,17 @@ else if (item.Stock == 0)
                 {
 <div>
     <span class="stext-105 cl3">
-        @(item.Product.Price.HasValue ? item.Product.Price.Value.ToString("N0") : "Liên hệ")
+        @(item.Product.Price.HasValue ? item.Product.Price.Value.ToString("N0") + " VNĐ" : "Liên hệ")
     </span>
 </div> }
 else
 {
 <div>
     <span class="stext-105 cl3 text-decoration-line-through pr-2">
-        @item.Product.Price.Value.ToString("N0")
+        @item.Product.Price.Value.ToString("N0") VNĐ
     </span>
     <span class="stext-105 cl3 text-danger">
-        @item.Product.PromotionPrice.Value.ToString("N0")
+        @item.Product.PromotionPrice.Value.ToString("N0") VNĐ
     </span>
 </div>}
             </div>
@@ -199,7 +161,7 @@ else
             var startPageIndex = Math.Max(1, currentPage - pageDisplay / 2);
             var endPageIndex = Math.Min(totalPage, currentPage + pageDisplay / 2);
 
-            var link = "/san-pham/filter?searchkeyword=" + @searchString + "&minPrice=" + @minPrice + "&maxPrice=" + @maxPrice + "&orderBy=" + ViewBag.OrderBy;
+            var link = "/san-pham/filter?searchkeyword=" + @searchString + "&orderBy=" + ViewBag.OrderBy;
 <nav class="d-flex justify-content-center">
     <ul class="pagination">
         @if (currentPage > ViewBag.First)

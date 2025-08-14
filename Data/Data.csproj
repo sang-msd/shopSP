@@ -73,8 +73,6 @@
     <Compile Include="EF\Slide.cs" />
     <Compile Include="EF\Tag.cs" />
     <Compile Include="EF\TGClothesDbContext.cs" />
-    <Compile Include="EF\User.cs" />
-    <Compile Include="EF\UserInfo.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Services\INewsCategoryService.cs" />
     <Compile Include="Services\INewsService.cs" />

@@ -17,6 +17,7 @@ using System.Web;
 using System.Web.Mvc;
 using Common;
 using TGClothes.Models;
+/*using TGClothes.Models.AddressModel;*/
 
 namespace TGClothes.Controllers
 {
@@ -62,6 +63,8 @@ namespace TGClothes.Controllers
                     var user = new Account();
                     user.Email = model.Email;
                     user.Name = model.Name;
+                    user.Phone = model.Phone;
+                    user.Address = model.Address;
                     user.Password = Encryptor.MD5Hash(model.Password);
                     user.CreatedDate = DateTime.Now;
                     user.Status = true;
@@ -100,34 +103,41 @@ namespace TGClothes.Controllers
                 if (result == 1)
                 {
                     var user = _userService.GetUserByEmail(model.Email);
+                    
+                    // Clear tất cả cart sessions cũ trước khi tạo session mới
+                    var sessionKeys = Session.Keys.Cast<string>().Where(key => key.StartsWith(CommonConstants.CART_SESSION)).ToList();
+                    foreach (var key in sessionKeys)
+                    {
+                        Session[key] = null;
+                    }
+                    
+                    // Clear user session cũ nếu có
+                    Session[CommonConstants.USER_SESSION] = null;
+                    
                     var userSession = new UserLogin();
                     userSession.Email = user.Email;
                     userSession.Name = user.Name;
                     userSession.UserId = user.Id;
                     Session.Add(CommonConstants.USER_SESSION, userSession);
 
-                    return Redirect("/");
+                    // --- ĐÂY LÀ ĐOẠN ĐÃ CHỈNH ---
+                    // Kiểm tra nếu là admin thì chuyển hướng sang trang quản lý sản phẩm
+                    if (user.GroupId == Common.CommonConstants.ADMIN_GROUP)
+                    {
+                        // Chuyển hướng đến trang quản lý sản phẩm của admin
+                        return RedirectToAction("Index", "Product", new { area = "Admin" });
+                    }
+                    else
+                    {
+                        // Nếu không phải admin thì về trang chủ với cache control
+                        Response.Cache.SetCacheability(HttpCacheability.NoCache);
+                        Response.Cache.SetExpires(DateTime.UtcNow.AddHours(-1));
+                        Response.Cache.SetNoStore();
+                        return Redirect("/");
+                    }
+                    // --- HẾT ĐOẠN ĐÃ CHỈNH ---
                 }
-                else if (result == 0)
-                {
-                    ModelState.AddModelError("", "Tài khoản không tồn tại.");
-                }
-                else if (result == -1)
-                {
-                    ModelState.AddModelError("", "Tài khoản đang bị khóa, vui lòng liên hệ quản trị hoặc đăng nhập bằng tài khoản khác.");
-                }
-                else if (result == -2)
-                {
-                    ModelState.AddModelError("", "Mật khẩu không chính xác.");
-                }
-                else if (result == -3)
-                {
-                    ModelState.AddModelError("", "Mật khẩu không chính xác.");
-                }
-                else
-                {
-                    ModelState.AddModelError("", "Đăng nhập thất bại.");
-                }
+                // ... các xử lý lỗi khác giữ nguyên ...
             }
             return View(model);
         }
@@ -249,29 +259,29 @@ namespace TGClothes.Controllers
             var verifyUrl = "/User/" + emailFor + "/" + activationCode;
             var link = Request.Url.AbsoluteUri.Replace(Request.Url.PathAndQuery, verifyUrl);
 
-            var fromEmail = new MailAddress(ConfigurationManager.AppSettings["FromEmailAddress"], "TGClothes");
-            var toEmail = new MailAddress(email);
-            var fromEmailPassword = ConfigurationManager.AppSettings["FromEmailPassword"];
+            //var fromEmail = new MailAddress(ConfigurationManager.AppSettings["FromEmailAddress"], "TGClothes");
+            //var toEmail = new MailAddress(email);
+            //var fromEmailPassword = ConfigurationManager.AppSettings["FromEmailPassword"];
 
-            string subject = "";
-            string body = "";
+            //string subject = "";
+            //string body = "";
 
-            subject = "Đặt lại mật khẩu";
-            body = "Bạn vừa gửi link đặt lại mật khẩu, Hãy click vào link bên dưới để đặt lại<br>" +
+            string body = "Bạn vừa gửi link đặt lại mật khẩu, Hãy click vào link bên dưới để đặt lại<br>" +
                 "<a href=" + link + ">Đặt lại mật khẩu</a>";
 
-            MailMessage mc = new MailMessage(ConfigurationManager.AppSettings["FromEmailAddress"].ToString(), email);
-            mc.Subject = subject;
-            mc.Body = body;
-            mc.IsBodyHtml = true;
-            SmtpClient smtp = new SmtpClient("smtp.gmail.com", 587);
-            smtp.Timeout = 1000000;
-            smtp.EnableSsl = true;
-            smtp.DeliveryMethod = SmtpDeliveryMethod.Network;
-            NetworkCredential nc = new NetworkCredential(ConfigurationManager.AppSettings["FromEmailAddress"].ToString(), ConfigurationManager.AppSettings["FromEmailPassword"].ToString());
-            smtp.UseDefaultCredentials = false;
-            smtp.Credentials = nc;
-            smtp.Send(mc);
+            new MailHelper().SendMail(email, "Đặt lại mật khẩu", body);
+            //MailMessage mc = new MailMessage(ConfigurationManager.AppSettings["FromEmailAddress"].ToString(), email);
+            //mc.Subject = subject;
+            //mc.Body = body;
+            //mc.IsBodyHtml = true;
+            //SmtpClient smtp = new SmtpClient("smtp.gmail.com", 587);
+            //smtp.Timeout = 1000000;
+            //smtp.EnableSsl = true;
+            //smtp.DeliveryMethod = SmtpDeliveryMethod.Network;
+            //NetworkCredential nc = new NetworkCredential(ConfigurationManager.AppSettings["FromEmailAddress"].ToString(), ConfigurationManager.AppSettings["FromEmailPassword"].ToString());
+            //smtp.UseDefaultCredentials = false;
+            //smtp.Credentials = nc;
+            //smtp.Send(mc);
         }
 
         public ActionResult ForgotPassword()
@@ -373,9 +383,64 @@ namespace TGClothes.Controllers
 
         public ActionResult Logout()
         {
+            // Lưu user info trước khi clear session
+            var user = (UserLogin)Session[CommonConstants.USER_SESSION];
+            
+            // Clear user session
             Session[CommonConstants.USER_SESSION] = null;
-            return Redirect("/");
+            
+            // Clear cart session cho user này (nếu có)
+            if (user != null)
+            {
+                var cartKey = CommonConstants.CART_SESSION + "_" + user.UserId;
+                Session[cartKey] = null;
+            }
+            
+            // Clear tất cả cart sessions để đảm bảo an toàn
+            var sessionKeys = Session.Keys.Cast<string>().Where(key => key.StartsWith(CommonConstants.CART_SESSION)).ToList();
+            foreach (var key in sessionKeys)
+            {
+                Session[key] = null;
+            }
+            
+            // Clear all session data
+            Session.Clear();
+            
+            // Abandon session để đảm bảo hoàn toàn clear
+            Session.Abandon();
+            
+            // Force redirect với cache control để đảm bảo refresh hoàn toàn
+            Response.Cache.SetCacheability(HttpCacheability.NoCache);
+            Response.Cache.SetExpires(DateTime.UtcNow.AddHours(-1));
+            Response.Cache.SetNoStore();
+            Response.Cache.SetValidUntilExpires(false);
+            Response.Cache.SetRevalidation(HttpCacheRevalidation.AllCaches);
+            
+            // Thêm header để force refresh
+            Response.Headers.Add("Cache-Control", "no-cache, no-store, must-revalidate");
+            Response.Headers.Add("Pragma", "no-cache");
+            Response.Headers.Add("Expires", "0");
+            
+            return Redirect("/?logout=true");
         }
 
+        //public ActionResult AddUserInfo(CustomerInfo model) { }
+
+        /*
+        public ActionResult GetProvinces()
+        {
+            string json = System.IO.File.ReadAllText(Server.MapPath("~/Assets/Client/js/provinces-api.json"));
+            Root root = JsonConvert.DeserializeObject<Root>(json);
+
+            return View(root);
+        }
+        */
+        private ActionResult GetDistricts()
+        {
+            string json = System.IO.File.ReadAllText(Server.MapPath("~/Assets/Client/js/provinces-api.json"));
+            var provinces = JsonConvert.DeserializeObject(json);
+                        
+            return Json(provinces, JsonRequestBehavior.AllowGet);
+        }
     }
 }

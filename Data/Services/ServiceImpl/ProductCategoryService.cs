@@ -66,6 +66,25 @@ namespace Data.Services.ServiceImpl
             return db.ProductCategories.Find(id);
         }
 
+        public ProductCategory GetProductCategoryByMetaTitle(string metaTitle)
+        {
+            // Tìm theo MetaTitle chính xác trước tiên
+            var category = db.ProductCategories.SingleOrDefault(x => x.MetaTitle == metaTitle && x.Status == true);
+            
+            // Nếu không tìm thấy, thử tìm theo MetaTitle đã được chuyển đổi
+            if (category == null)
+            {
+                var unsignMetaTitle = StringHelper.ToUnsignString(metaTitle);
+                category = db.ProductCategories.SingleOrDefault(x => x.MetaTitle == unsignMetaTitle && x.Status == true);
+            }
+            
+            // Debug: Log để kiểm tra
+            System.Diagnostics.Debug.WriteLine($"Searching for MetaTitle: '{metaTitle}'");
+            System.Diagnostics.Debug.WriteLine($"Found category: {category?.Name} (ID: {category?.Id}, MetaTitle: {category?.MetaTitle})");
+            
+            return category;
+        }
+
         public bool Delete(long id)
         {
             try
@@ -91,7 +110,45 @@ namespace Data.Services.ServiceImpl
 
         public List<ProductCategory> GetAll()
         {
-            return db.ProductCategories.Where(x => x.Status == true).ToList();
+            var categories = db.ProductCategories.Where(x => x.Status == true).ToList();
+            
+            // Đảm bảo tất cả danh mục đều có MetaTitle
+            foreach (var category in categories)
+            {
+                if (string.IsNullOrEmpty(category.MetaTitle))
+                {
+                    category.MetaTitle = StringHelper.ToUnsignString(category.Name);
+                    // Cập nhật vào database
+                    var dbCategory = db.ProductCategories.Find(category.Id);
+                    if (dbCategory != null)
+                    {
+                        dbCategory.MetaTitle = category.MetaTitle;
+                        db.SaveChanges();
+                    }
+                }
+            }
+            
+            // Debug: Kiểm tra MetaTitle trùng lặp
+            var duplicateMetaTitles = categories.GroupBy(x => x.MetaTitle)
+                                               .Where(g => g.Count() > 1)
+                                               .Select(g => g.Key)
+                                               .ToList();
+            
+            if (duplicateMetaTitles.Any())
+            {
+                System.Diagnostics.Debug.WriteLine("=== DUPLICATE META TITLES ===");
+                foreach (var metaTitle in duplicateMetaTitles)
+                {
+                    var duplicates = categories.Where(x => x.MetaTitle == metaTitle).ToList();
+                    System.Diagnostics.Debug.WriteLine($"MetaTitle '{metaTitle}' is used by:");
+                    foreach (var dup in duplicates)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"  - {dup.Name} (ID: {dup.Id})");
+                    }
+                }
+            }
+            
+            return categories;
         }
 
         public List<ProductCategory> GetCategoriesWithParentName()
@@ -116,6 +173,35 @@ namespace Data.Services.ServiceImpl
             }
 
             return categories;
+        }
+
+        public void FixDuplicateMetaTitles()
+        {
+            var categories = db.ProductCategories.Where(x => x.Status == true).ToList();
+            
+            // Tìm MetaTitle trùng lặp
+            var duplicateGroups = categories.GroupBy(x => x.MetaTitle)
+                                           .Where(g => g.Count() > 1)
+                                           .ToList();
+            
+            foreach (var group in duplicateGroups)
+            {
+                var duplicates = group.ToList();
+                for (int i = 1; i < duplicates.Count; i++)
+                {
+                    var category = duplicates[i];
+                    var newMetaTitle = $"{category.MetaTitle}-{category.Id}";
+                    category.MetaTitle = newMetaTitle;
+                    
+                    var dbCategory = db.ProductCategories.Find(category.Id);
+                    if (dbCategory != null)
+                    {
+                        dbCategory.MetaTitle = newMetaTitle;
+                    }
+                }
+            }
+            
+            db.SaveChanges();
         }
     }
 }

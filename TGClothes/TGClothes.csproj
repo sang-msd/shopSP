@@ -616,6 +616,8 @@
     <Compile Include="Models\ProductStatistic.cs" />
     <Compile Include="Models\ProductStockViewModel.cs" />
     <Compile Include="Models\ProductViewModel.cs" />
+    <Compile Include="Models\ProvinceData.cs" />
+    <Compile Include="Models\Provinces.cs" />
     <Compile Include="Models\RegisterModel.cs" />
     <Compile Include="Models\ResetPasswordModel.cs" />
     <Compile Include="Models\SizeModel.cs" />
@@ -4297,6 +4299,7 @@
     <Content Include="Assets\Admin\HM\HM Sans Latin Regular.ttf" />
     <Content Include="Assets\Admin\HM\HM Sans Latin SemiBold.ttf" />
     <Content Include="Areas\Admin\Views\Feedback\Index.cshtml" />
+    <Content Include="Assets\Client\js\provinces-api.json" />
     <None Include="Properties\PublishProfiles\tuna132-001-site1 - FTP.pubxml" />
     <None Include="Properties\PublishProfiles\tuna132-001-site1 - FTP1.pubxml" />
     <None Include="Properties\PublishProfiles\tuna132-001-site1 - FTP2.pubxml" />
@@ -4338,24 +4341,6 @@
     <Content Include="Views\Web.config" />
     <Content Include="Views\_ViewStart.cshtml" />
     <Content Include="Views\Shared\_Layout.cshtml" />
-    <Content Include="Views\Account\_ExternalLoginsListPartial.cshtml" />
-    <Content Include="Views\Account\ConfirmEmail.cshtml" />
-    <Content Include="Views\Account\ExternalLoginConfirmation.cshtml" />
-    <Content Include="Views\Account\ExternalLoginFailure.cshtml" />
-    <Content Include="Views\Account\ForgotPassword.cshtml" />
-    <Content Include="Views\Account\ForgotPasswordConfirmation.cshtml" />
-    <Content Include="Views\Account\Login.cshtml" />
-    <Content Include="Views\Account\Register.cshtml" />
-    <Content Include="Views\Account\ResetPassword.cshtml" />
-    <Content Include="Views\Account\ResetPasswordConfirmation.cshtml" />
-    <Content Include="Views\Account\SendCode.cshtml" />
-    <Content Include="Views\Account\VerifyCode.cshtml" />
-    <Content Include="Views\Manage\AddPhoneNumber.cshtml" />
-    <Content Include="Views\Manage\ChangePassword.cshtml" />
-    <Content Include="Views\Manage\Index.cshtml" />
-    <Content Include="Views\Manage\ManageLogins.cshtml" />
-    <Content Include="Views\Manage\SetPassword.cshtml" />
-    <Content Include="Views\Manage\VerifyPhoneNumber.cshtml" />
     <Content Include="Views\Home\Index.cshtml" />
     <Content Include="Views\Shared\MainMenu.cshtml" />
     <Content Include="Views\Shared\ProductCategory.cshtml" />
@@ -4387,6 +4372,7 @@
     <Content Include="Views\About\Index.cshtml" />
     <Content Include="Views\Product\Filter.cshtml" />
     <Content Include="Views\Product\SaleProducts.cshtml" />
+    <Content Include="Views\User\GetProvinces.cshtml" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="App_Data\" />

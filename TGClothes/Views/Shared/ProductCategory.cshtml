@@ -2,6 +2,13 @@
 
 @section customCSS {
     <link rel="stylesheet" type="text/css" href="/Assets/Client/css/main.css">
+    <style>
+        .main-menu li a.active {
+            color: #e65540 !important;
+            font-weight: bold;
+            border-bottom: 2px solid #e65540;
+        }
+    </style>
 }
 <div class="flex-w flex-l-m filter-tope-group m-tb-10">
         <ul class="main-menu pl-0">
@@ -10,7 +17,11 @@
         var child = Model.Where(x => x.ParentId == item.Id).OrderBy(x => x.Name);
         //var parentClass = child.Count() > 0 ? "data-bs-hover=dropdown" : "";
             <li>
-                <a href="/san-pham/@item.MetaTitle-@item.Id" class="stext-101 cl2 hov1 bor3 trans-04 m-r-32 m-tb-5" data-filter="*">
+                @{
+                    var isActive = ViewBag.CurrentCategory != null && ViewBag.CurrentCategory.Id == item.Id;
+                    var activeClass = isActive ? "active" : "";
+                }
+                <a href="/san-pham/@item.MetaTitle" class="stext-101 cl2 hov1 bor3 trans-04 m-r-32 m-tb-5 @activeClass" data-filter="*">
                     @item.Name
                 </a>
                 @if (child.Count() > 0)
@@ -19,7 +30,7 @@
                         @foreach (var childItem in child)
                         {
                             <li class="p-all-8 dropdown-item">
-                                <a href="/san-pham/@childItem.MetaTitle-@childItem.Id" class="stext-106 cl2 hov1 bor3 trans-04 m-tb-5">
+                                <a href="/san-pham/@childItem.MetaTitle" class="stext-106 cl2 hov1 bor3 trans-04 m-tb-5">
                                     @childItem.Name
                                 </a>
                             </li>

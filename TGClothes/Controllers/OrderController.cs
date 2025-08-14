@@ -40,12 +40,30 @@ namespace TGClothes.Controllers
         public ActionResult Index()
         {
             var user = (UserLogin)Session[CommonConstants.USER_SESSION];
+            if (user == null)
+            {
+                return RedirectToAction("Login", "User");
+            }
+            
             var model = _orderService.GetOrderByUserId(user.UserId);
             return View(model);
         }
 
         public ActionResult Details(long id)
         {
+            var user = (UserLogin)Session[CommonConstants.USER_SESSION];
+            if (user == null)
+            {
+                return RedirectToAction("Login", "User");
+            }
+
+            // Kiểm tra đơn hàng có thuộc về user này không
+            var order = _orderService.GetOrderById(id);
+            if (order == null || order.CustomerId != user.UserId)
+            {
+                return RedirectToAction("Index", "Order");
+            }
+
             var orderDetail = _orderDetailService.GetOrderDetailByOrderId(id);
             var data = from od in _orderDetailService.GetAll()
                        join p in _productService.GetAll() on od.ProductId equals p.Id
@@ -69,7 +87,20 @@ namespace TGClothes.Controllers
         {
             try
             {
+                var user = (UserLogin)Session[CommonConstants.USER_SESSION];
+                if (user == null)
+                {
+                    return RedirectToAction("Login", "User");
+                }
+
                 var order = _orderService.GetOrderById(id);
+                
+                // Kiểm tra đơn hàng có thuộc về user này không
+                if (order == null || order.CustomerId != user.UserId)
+                {
+                    return RedirectToAction("Index", "Order");
+                }
+
                 var orderDetail = _orderDetailService.GetOrderDetailByOrderId(id);
 
                 if (order.Status == (int)OrderStatus.PENDING)

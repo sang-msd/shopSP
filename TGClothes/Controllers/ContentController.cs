@@ -42,10 +42,10 @@ namespace TGClothes.Controllers
         }
 
         [ValidateInput(false)]
-        public ActionResult Detail(long id)
+        public ActionResult Detail(long Id)
         {
-            var model = _contentService.GetById(id);
-            ViewBag.Tags = _contentService.ListTag(id);
+            var model = _contentService.GetById(Id);
+            ViewBag.Tags = _contentService.ListTag(Id);
             return View(model);
         }
 

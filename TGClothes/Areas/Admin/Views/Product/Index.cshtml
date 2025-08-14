@@ -79,15 +79,8 @@
                                         <td>
                                             <a href="@Url.Action("Detail", "Product", new { id = item.Product.Id })" class="btn text-primary f1"><i class="fa-solid fa-eye"></i></a>
                                             <a href="@Url.Action("Edit", "Product", new { id = item.Product.Id })" class="btn text-primary f1"><i class="fas fa-edit"></i></a>
-                                            <a href="@Url.Action("Delete", "Product", new { id = item.Product.Id })"
-                                               class="btn text-primary f1"
-                                               data-ajax="true"
-                                               data-ajax-method="delete"
-                                               data-ajax-confirm="Bạn có muốn xóa bản ghi này?"
-                                               data-ajax-complete="false">
-                                                <i class='fa-solid fa-trash-can'></i>
-                                            </a>
-                                                
+                                            <a href="#" data-id="@item.Product.Id" class="btn text-primary f1 delete-btn"><i class="fa-solid fa-trash-can"></i></a>
+                                            
                                         </td>
                                     </tr>
                                 }

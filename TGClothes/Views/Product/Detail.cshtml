@@ -10,7 +10,14 @@
     var sizestock = (List<TGClothes.Models.ProductDetailModel>)ViewBag.SizeStock;
     var galleries = (TGClothes.Models.ProductGalleryModel)ViewBag.Galleries;
     var user = (UserLogin)Session[CommonConstants.USER_SESSION];
-    var message = ViewBag.OutOfStock;
+    var message = ViewBag.OutOfStock ?? "";
+    
+    // Kiểm tra null cho các ViewBag quan trọng
+    if (category == null) { category = new Data.EF.ProductCategory(); }
+    if (sizes == null) { sizes = new List<Data.EF.Size>(); }
+    if (relateProducts == null) { relateProducts = new List<Data.EF.Product>(); }
+    if (sizestock == null) { sizestock = new List<TGClothes.Models.ProductDetailModel>(); }
+    if (galleries == null) { galleries = new TGClothes.Models.ProductGalleryModel(); }
 }
 
 <!-- breadcrumb -->
@@ -21,10 +28,13 @@
             <i class="fa fa-angle-right m-l-9 m-r-10" aria-hidden="true"></i>
         </a>
 
-        <a href="/san-pham/@category.MetaTitle-@category.Id" class="stext-109 cl8 hov-cl1 trans-04">
-            @category.Name
-            <i class="fa fa-angle-right m-l-9 m-r-10" aria-hidden="true"></i>
-        </a>
+        @if (category != null && category.Id > 0)
+        {
+            <a href="/san-pham/@category.MetaTitle-@category.Id" class="stext-109 cl8 hov-cl1 trans-04">
+                @category.Name
+                <i class="fa fa-angle-right m-l-9 m-r-10" aria-hidden="true"></i>
+            </a>
+        }
     </div>
 </div>
 
@@ -52,18 +62,24 @@
                                 </div>
                             </div>
 
-                            @for (int i = 1; i <= 3; i++)
+                            @if (galleries != null && galleries.Gallery != null)
                             {
-                                var imageUrl = galleries.Gallery.GetType().GetProperty($"Image{i}").GetValue(galleries.Gallery, null);
-                                <div class="item-slick3" data-thumb="@imageUrl">
-                                    <div class="wrap-pic-w pos-relative">
-                                        <img src="@imageUrl" alt="IMG-PRODUCT">
+                                for (int i = 1; i <= 3; i++)
+                                {
+                                    var imageUrl = galleries.Gallery.GetType().GetProperty($"Image{i}").GetValue(galleries.Gallery, null);
+                                    if (!string.IsNullOrEmpty(imageUrl?.ToString()))
+                                    {
+                                        <div class="item-slick3" data-thumb="@imageUrl">
+                                            <div class="wrap-pic-w pos-relative">
+                                                <img src="@imageUrl" alt="IMG-PRODUCT">
 
-                                        <a class="flex-c-m size-108 how-pos1 bor0 fs-16 cl10 bg0 hov-btn3 trans-04" href="@imageUrl">
-                                            <i class="fa fa-expand"></i>
-                                        </a>
-                                    </div>
-                                </div>
+                                                <a class="flex-c-m size-108 how-pos1 bor0 fs-16 cl10 bg0 hov-btn3 trans-04" href="@imageUrl">
+                                                    <i class="fa fa-expand"></i>
+                                                </a>
+                                            </div>
+                                        </div>
+                                    }
+                                }
                             }
                         </div>
                     </div>
@@ -78,17 +94,17 @@
                     @if (Model.Promotion == 0 || Model.Promotion == null)
                     {
                         <span class="mtext-106 cl2">
-                            Giá: @(Model.Price.HasValue ? Model.Price.Value.ToString("N0") : "Liên hệ")
+                            Giá: @(Model.Price.HasValue ? Model.Price.Value.ToString("N0") + " VNĐ" : "Liên hệ")
                         </span>
                     }
                     else
                     {
                         <span class="mtext-106 cl2 pr-1">Giá: </span>
                         <span class="mtext-106 cl2 text-decoration-line-through pr-2">
-                            @Model.Price.Value.ToString("N0")
+                            @Model.Price.Value.ToString("N0") VNĐ
                         </span>
                         <span class="mtext-106 cl2 text-danger">
-                            @Model.PromotionPrice.Value.ToString("N0")
+                            @Model.PromotionPrice.Value.ToString("N0") VNĐ
                         </span>
                     }
 
@@ -100,6 +116,7 @@
                     <div class="p-t-33">
                         <div class="size-selector stext-110">
                             <ul>
+                                @{ var isFirstSizeSelected = false; }
                                 @foreach (var item in sizestock)
                                 {
                                     if (item.Stock == 0)
@@ -110,18 +127,33 @@
                                     }
                                     else
                                     {
-                                        <li class="size-option" onclick="selectSize(this)">
-                                            <input class="size" type="radio" name="size" data-size="@item.SizeId" value="@item.SizeId" style="width:100%;" hidden>@item.SizeName
-                                        </li>
+                                        if (!isFirstSizeSelected)
+                                        { // Nếu chưa chọn size đầu tiên, thì chọn size hiện tại
+                                            <li class="size-option selected" onclick="selectSize(this)">
+                                                <input class="size" type="radio" name="size" data-size="@item.SizeId" value="@item.SizeId" style="width:100%;" hidden checked>@item.SizeName
+                                            </li>
+                                            isFirstSizeSelected = true; // Đánh dấu đã chọn size đầu tiên
+                                        }
+                                        else
+                                        {
+                                            <li class="size-option" onclick="selectSize(this)">
+                                                <input class="size" type="radio" name="size" data-size="@item.SizeId" value="@item.SizeId" style="width:100%;" hidden>@item.SizeName
+                                            </li>
+                                        }
                                     }
                                 }
                             </ul>
                         </div>
 
                         <div class="flex-w flex-r-m p-b-10 p-t-16">
-                            <div class="size-204 flex-w flex-m respon6-next">
-                                <button class="flex-c-m stext-101 cl0 size-101 bg1 bor1 hov-btn1 p-lr-15 trans-04 js-addcart-detail">
-                                    <a href="/them-gio-hang?productId=@Model.Id&sizeId=...&quantity=1" id="addToCartLink" class="text-white">Thêm vào giỏ</a>
+                            <div class="size-204 flex-w flex-m respon6-next" style="flex-direction: column; gap: 10px;">
+                                <button class="flex-c-m stext-101 cl0 size-101 bor1 hov-btn1 p-lr-15 trans-04 js-addcart-detail" style="background: #000; display: flex; flex-direction: column; align-items: center; padding: 15px 20px; width: 100%; border-radius: 8px;">
+                                    <a href="/them-gio-hang?productId=@Model.Id&sizeId=...&quantity=1" id="addToCartLink" class="text-white" style="font-weight: bold; font-size: 16px;">THÊM VÀO GIỎ</a>
+                                    <span style="color: white; font-size: 12px; margin-top: 5px;">GIAO HÀNG TẬN NƠI TOÀN QUỐC</span>
+                                </button>
+                                <button class="flex-c-m stext-101 cl0 size-101 bor1 hov-btn1 p-lr-15 trans-04 js-buynow-detail" style="background: #000; display: flex; flex-direction: column; align-items: center; padding: 15px 20px; width: 100%; border-radius: 8px;">
+                                    <a href="/thanh-toan?productId=@Model.Id&sizeId=...&quantity=1" id="buyNowLink" class="text-white" style="font-weight: bold; font-size: 16px;">MUA NGAY</a>
+                                    <span style="color: white; font-size: 12px; margin-top: 5px;">THÊM NHIỀU ƯU ĐÃI HẤP DẪN</span>
                                 </button>
                             </div>
                         </div>
@@ -503,6 +535,21 @@
             swal("Lỗi", "Vui lòng chọn size!", "error");
         }
   });
+
+        // JavaScript cho nút MUA NGAY
+        $('#buyNowLink').off('click').on('click', function (e) {
+            e.preventDefault();
+            const productId = '@Model.Id';
+            const selectedSize = document.querySelector('input[name="size"]:checked');
+            const sizeId = selectedSize ? selectedSize.value : '';
+
+            if (sizeId > 0) {
+                // Chuyển đến trang thanh toán với sản phẩm này
+                window.location.href = `/thanh-toan?productId=${productId}&sizeId=${sizeId}&quantity=1&buyNow=true`;
+            } else if (sizeId === '') {
+                swal("Lỗi", "Vui lòng chọn size!", "error");
+            }
+        });
     </script>
 
     <script>

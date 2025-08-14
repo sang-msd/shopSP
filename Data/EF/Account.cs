@@ -32,5 +32,11 @@ namespace Data.EF
         public string GroupId { get; set; }
 
         public bool Status { get; set; }
+
+        [StringLength(250)]
+        public string Address { get; set; }
+
+        [StringLength(50)]
+        public string Phone { get; set; }
     }
 }

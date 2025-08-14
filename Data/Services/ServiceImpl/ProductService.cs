@@ -30,10 +30,21 @@ namespace Data.Services.ServiceImpl
         {
             try
             {
-                var product = db.Products.Find(id);
-                db.Products.Remove(product);
-                db.SaveChanges();
-                return true;
+                var productExist = (from p in db.Products
+                               join od in db.OrderDetails on p.Id equals od.ProductId
+                               where p.Id == id
+                               select p).Any();
+                if (productExist)
+                {
+                    return false;
+                }
+                else
+                {
+                    var product = db.Products.Find(id);
+                    db.Products.Remove(product);
+                    db.SaveChanges();
+                    return true;
+                }
             }
             catch (Exception ex)
             {
@@ -59,7 +70,7 @@ namespace Data.Services.ServiceImpl
 
         public List<Product> GetAll()
         {
-            return db.Products.ToList();
+            return db.Products.OrderByDescending(x => x.CreatedDate).ToList();
         }
 
         public IEnumerable<Product> GetAllPaging(string searchString, int page, int pageSize)
@@ -77,8 +88,16 @@ namespace Data.Services.ServiceImpl
             var category = db.ProductCategories.Find(id);
             
             List<Product> products = new List<Product>();
+            
+            // Tìm sản phẩm trực tiếp trong danh mục gốc
+            var rootProducts = (from p in db.Products
+                               join ps in db.ProductSizes on p.Id equals ps.ProductId
+                               where p.CategoryId == category.Id && p.Status == true
+                               select p).Distinct();
+            products.AddRange(rootProducts);
+            
+            // Tìm sản phẩm trong các danh mục con
             List<ProductCategory> productCategories = db.ProductCategories.Where(x => x.ParentId == category.Id).ToList();
-
             foreach (var item in productCategories)
             {
                 var result = (from p in db.Products
@@ -95,10 +114,10 @@ namespace Data.Services.ServiceImpl
         {
             var data = (from p in db.Products
                         join ps in db.ProductSizes on p.Id equals ps.ProductId
-                        where p.Status == true
+                        where p.CategoryId == id && p.Status == true
                         select p).Distinct();
-            totalRecord = data.Where(x => x.CategoryId == id).Count();
-            return data.Where(x => x.CategoryId == id).OrderByDescending(x => x.CreatedDate).ToList();
+            totalRecord = data.Count();
+            return data.OrderByDescending(x => x.CreatedDate).ToList();
         }
 
         public Product GetProductById(long id)
@@ -117,11 +136,6 @@ namespace Data.Services.ServiceImpl
             db.SaveChanges();
             return product.Id;
         }
-
-        //public List<Product> ListFeatureProduct(int top)
-        //{
-        //    return db.Products.Where(x => x.TopHot != null && x.TopHot > DateTime.Now).OrderByDescending(x => x.CreatedDate).Take(top).ToList();
-        //}
 
         public List<string> ListName(string keyword)
         {

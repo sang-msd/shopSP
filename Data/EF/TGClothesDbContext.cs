@@ -28,8 +28,6 @@ namespace Data.EF
         public virtual DbSet<Size> Sizes { get; set; }
         public virtual DbSet<Slide> Slides { get; set; }
         public virtual DbSet<Tag> Tags { get; set; }
-        public virtual DbSet<User> Users { get; set; }
-        public virtual DbSet<UserInfo> UserInfoes { get; set; }
 
         protected override void OnModelCreating(DbModelBuilder modelBuilder)
         {
@@ -67,10 +65,6 @@ namespace Data.EF
 
             modelBuilder.Entity<Tag>()
                 .Property(e => e.Id)
-                .IsUnicode(false);
-
-            modelBuilder.Entity<User>()
-                .Property(e => e.GroupId)
                 .IsUnicode(false);
         }
     }

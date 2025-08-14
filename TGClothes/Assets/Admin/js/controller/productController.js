@@ -22,7 +22,31 @@
                 }
             });
         });
-        $('.myActionLink').prepend("<i class='fa-solid fa-trash-can'></i> ");
+
+        
+
+        $('.delete-btn').off('click').on('click', function (e) {
+            e.preventDefault();
+            var btn = $(this);
+            var id = btn.data('id')
+            if (confirm("Bạn có chắc chắn muốn xóa sản phẩm này?")) {
+                $.ajax({
+                    url: '/Admin/Product/Delete',
+                    data: { id: id },
+                    dataType: 'json',
+                    type: 'POST',
+                    success: function (res) {
+                        if (res.status == true) {
+                            alert(res.message);
+                            window.location.href = window.location.href;
+                        }
+                        else {
+                            alert(res.message);
+                        }
+                    }
+                });
+            }
+        });
     }
 }
 product.init();

@@ -94,9 +94,32 @@ namespace TGClothes.Controllers
             return View(result);
         }
 
-        public ActionResult ProductByCategory(long id, int page = 1, int pageSize = 8, string orderBy = "")
+        public ActionResult ProductByCategory(string metatitle, int page = 1, int pageSize = 8, string orderBy = "")
         {
-            var data = _productCategoryService.GetProductCategoryById(id);
+            // Debug: Log để kiểm tra
+            System.Diagnostics.Debug.WriteLine($"ProductByCategory called with metatitle: {metatitle}");
+            
+            // Kiểm tra metatitle có hợp lệ không
+            if (string.IsNullOrEmpty(metatitle))
+            {
+                System.Diagnostics.Debug.WriteLine($"Invalid metatitle: {metatitle}");
+                return RedirectToAction("Index", "Home");
+            }
+            
+            // Tìm category theo MetaTitle
+            var data = _productCategoryService.GetProductCategoryByMetaTitle(metatitle);
+            
+            // Debug: Kiểm tra category có tồn tại không
+            System.Diagnostics.Debug.WriteLine($"ProductByCategory - Category found: {data?.Name} (ID: {data?.Id}, ParentId: {data?.ParentId}, MetaTitle: {data?.MetaTitle})");
+            
+            // Thêm thông tin debug vào ViewBag
+            ViewBag.DebugInfo = $"Searching for: '{metatitle}', Found: {data?.Name} (ID: {data?.Id})";
+            
+            if (data == null)
+            {
+                System.Diagnostics.Debug.WriteLine($"Category not found for MetaTitle: {metatitle}");
+                return RedirectToAction("Index", "Home");
+            }
             int totalRecord = 0;
 
             int maxPage = 5;
@@ -105,6 +128,17 @@ namespace TGClothes.Controllers
             if (data.ParentId == null)
             {
                 var result = _productService.GetAllProductByRootCategory(data.Id, ref totalRecord, page, pageSize);
+                
+                // Debug: Kiểm tra số lượng sản phẩm
+                System.Diagnostics.Debug.WriteLine($"GetAllProductByRootCategory returned {totalRecord} products");
+                System.Diagnostics.Debug.WriteLine($"Category ID: {data.Id}, ParentId: {data.ParentId}");
+                
+                if (totalRecord == 0)
+                {
+                    ViewBag.Category = data;
+                    ViewBag.Message = "Không có sản phẩm nào trong danh mục này.";
+                    return View(new List<Data.EF.Product>());
+                }
                 switch (orderBy)
                 {
                     case "date_desc":
@@ -123,6 +157,7 @@ namespace TGClothes.Controllers
 
                 ViewBag.OrderBy = orderBy;
                 ViewBag.Category = data;
+                ViewBag.CurrentCategory = data; // Thêm để highlight navigation
                 ViewBag.TotalRecord = totalRecord;
                 ViewBag.Page = page;
 
@@ -135,37 +170,53 @@ namespace TGClothes.Controllers
                 ViewBag.Prev = page - 1;
                 return View(result);
             }
-            var model = _productService.GetProductByCategoryId(id, ref totalRecord, page, pageSize);
-            switch (orderBy)
+            else
             {
-                case "date_desc":
-                    model = model.OrderByDescending(x => x.CreatedDate).Skip((page - 1) * pageSize).Take(pageSize).ToList();
-                    break;
-                case "price_desc":
-                    model = model.OrderByDescending(x => x.PromotionPrice ?? x.Price).Skip((page - 1) * pageSize).Take(pageSize).ToList();
-                    break;
-                case "price":
-                    model = model.OrderBy(x => x.PromotionPrice ?? x.Price).Skip((page - 1) * pageSize).Take(pageSize).ToList();
-                    break;
-                default:
-                    model = model.OrderBy(x => x.CreatedDate).Skip((page - 1) * pageSize).Take(pageSize).ToList();
-                    break;
+                var model = _productService.GetProductByCategoryId(data.Id, ref totalRecord, page, pageSize);
+                
+                // Debug: Kiểm tra số lượng sản phẩm
+                System.Diagnostics.Debug.WriteLine($"GetProductByCategoryId returned {totalRecord} products");
+                System.Diagnostics.Debug.WriteLine($"Category ID: {data.Id}, ParentId: {data.ParentId}");
+                
+                if (totalRecord == 0)
+                {
+                    ViewBag.Category = data;
+                    ViewBag.Message = "Không có sản phẩm nào trong danh mục này.";
+                    return View(new List<Data.EF.Product>());
+                }
+                
+                switch (orderBy)
+                {
+                    case "date_desc":
+                        model = model.OrderByDescending(x => x.CreatedDate).Skip((page - 1) * pageSize).Take(pageSize).ToList();
+                        break;
+                    case "price_desc":
+                        model = model.OrderByDescending(x => x.PromotionPrice ?? x.Price).Skip((page - 1) * pageSize).Take(pageSize).ToList();
+                        break;
+                    case "price":
+                        model = model.OrderBy(x => x.PromotionPrice ?? x.Price).Skip((page - 1) * pageSize).Take(pageSize).ToList();
+                        break;
+                    default:
+                        model = model.OrderBy(x => x.CreatedDate).Skip((page - 1) * pageSize).Take(pageSize).ToList();
+                        break;
+                }
+
+                ViewBag.OrderBy = orderBy;
+                ViewBag.Category = data;
+                ViewBag.CurrentCategory = data; // Thêm để highlight navigation
+                ViewBag.TotalRecord = totalRecord;
+                ViewBag.Page = page;
+
+                totalPage = (int)Math.Ceiling((double)totalRecord / pageSize);
+                ViewBag.TotalPage = totalPage;
+                ViewBag.MaxPage = maxPage;
+                ViewBag.First = 1;
+                ViewBag.Last = totalPage;
+                ViewBag.Next = page + 1;
+                ViewBag.Prev = page - 1;
+
+                return View(model);
             }
-
-            ViewBag.OrderBy = orderBy;
-            ViewBag.Category = data;
-            ViewBag.TotalRecord = totalRecord;
-            ViewBag.Page = page;
-
-            totalPage = (int)Math.Ceiling((double)totalRecord / pageSize);
-            ViewBag.TotalPage = totalPage;
-            ViewBag.MaxPage = maxPage;
-            ViewBag.First = 1;
-            ViewBag.Last = totalPage;
-            ViewBag.Next = page + 1;
-            ViewBag.Prev = page - 1;
-
-            return View(model);
         }
 
         public ActionResult SaleProducts(int page = 1, int pageSize = 8)
@@ -201,8 +252,24 @@ namespace TGClothes.Controllers
         {
             var user = (UserLogin)Session[CommonConstants.USER_SESSION];
             var product = _productService.GetProductById(id);
+            
+            // Kiểm tra product có tồn tại không
+            if (product == null)
+            {
+                return RedirectToAction("Index", "Home");
+            }
+            
             var size = _productSizeService.GetProductSizeByProductId(product.Id);
-            ViewBag.Category = _productCategoryService.GetProductCategoryById(product.CategoryId.Value);
+            
+            // Kiểm tra CategoryId có null không
+            if (product.CategoryId.HasValue)
+            {
+                ViewBag.Category = _productCategoryService.GetProductCategoryById(product.CategoryId.Value);
+            }
+            else
+            {
+                ViewBag.Category = null;
+            }
             ViewBag.GetAllCategory = _productCategoryService.GetAll();
             ViewBag.RelateProducts = _productService.ListRelateProduct(id);
             ViewBag.Sizes = _sizeService.GetAll();
@@ -245,9 +312,10 @@ namespace TGClothes.Controllers
                 ViewBag.CustomerPurchased = data.Count();
             }
 
-            Session["ProductId"] = product.Id;
-            ViewBag.CountRate = CountRate(id);
-            ViewBag.CountRateFiveStar = CountRateFiveStar(id);
+                         Session["ProductId"] = product.Id;
+             ViewBag.CountRate = CountRate(id);
+             ViewBag.CountRateFiveStar = CountRateFiveStar(id);
+             ViewBag.OutOfStock = null; // Khởi tạo để tránh null reference
             if (ViewBag.CountRate == 0)
             {
                 ViewBag.AverageRate = null;
@@ -281,8 +349,24 @@ namespace TGClothes.Controllers
         public ActionResult ModalDetail(long id)
         {
             var product = _productService.GetProductById(id);
+            
+            // Kiểm tra product có tồn tại không
+            if (product == null)
+            {
+                return RedirectToAction("Index", "Home");
+            }
+            
             var size = _productSizeService.GetProductSizeByProductId(product.Id);
-            ViewBag.Category = _productCategoryService.GetProductCategoryById(product.CategoryId.Value);
+            
+            // Kiểm tra CategoryId có null không
+            if (product.CategoryId.HasValue)
+            {
+                ViewBag.Category = _productCategoryService.GetProductCategoryById(product.CategoryId.Value);
+            }
+            else
+            {
+                ViewBag.Category = null;
+            }
             ViewBag.GetAllCategory = _productCategoryService.GetAll();
             ViewBag.Sizes = _sizeService.GetAll();
             ViewBag.SizeStock = (from ps in _productSizeService.GetProductSizeByProductId(product.Id)
@@ -336,17 +420,29 @@ namespace TGClothes.Controllers
             return countRate;
         }
 
-        public JsonResult ListName(string term)
-        {
-        var data = _productService.ListName(term);
-            return Json(new
-            {
-                data = data,
-                status = true
-            }, JsonRequestBehavior.AllowGet);
-        }
+                                                                                                                                                                                                                                                                        public JsonResult ListName(string term)
+                                                                                                                                                                                                                                                                        {
+                                                                                                                                                                                                                                                                            try
+                                                                                                                                                                                                                                                                            {
+                                                                                                                                                                                                                                                                                var data = _productService.ListName(term);
+                                                                                                                                                                                                                                                                                return Json(new
+                                                                                                                                                                                                                                                                                {
+                                                                                                                                                                                                                                                                                    data = data,
+                                                                                                                                                                                                                                                                                    status = true
+                                                                                                                                                                                                                                                                                }, JsonRequestBehavior.AllowGet);
+                                                                                                                                                                                                                                                                            }
+                                                                                                                                                                                                                                                                            catch (Exception ex)
+                                                                                                                                                                                                                                                                            {
+                                                                                                                                                                                                                                                                                return Json(new
+                                                                                                                                                                                                                                                                                {
+                                                                                                                                                                                                                                                                                    data = new List<string>(),
+                                                                                                                                                                                                                                                                                    status = false,
+                                                                                                                                                                                                                                                                                    message = ex.Message
+                                                                                                                                                                                                                                                                                }, JsonRequestBehavior.AllowGet);
+                                                                                                                                                                                                                                                                            }
+                                                                                                                                                                                                                                                                        }
 
-        public ActionResult Filter(string searchkeyword, decimal? minPrice, decimal? maxPrice, int page = 1, int pageSize = 8, string orderBy = "")
+        public ActionResult Filter(string searchkeyword, int page = 1, int pageSize = 8, string orderBy = "")
         {
             int totalRecord = 0;
             int maxPage = 5;
@@ -370,21 +466,7 @@ namespace TGClothes.Controllers
                 totalRecord = result.Count();
             }
 
-            if (minPrice.HasValue)
-            {
-                result = result.Where(item => item.Product.PromotionPrice.HasValue 
-                                ? item.Product.PromotionPrice >= minPrice.Value
-                                : item.Product.Price >= minPrice.Value).ToList();
-                totalRecord = result.Count();
-            }
 
-            if (maxPrice.HasValue)
-            {
-                result = result.Where(item => item.Product.PromotionPrice.HasValue
-                                ? item.Product.PromotionPrice <= maxPrice.Value
-                                : item.Product.Price <= maxPrice.Value).ToList();
-                totalRecord = result.Count();
-            }
 
             switch (orderBy)
             {
@@ -403,8 +485,6 @@ namespace TGClothes.Controllers
             }
 
             ViewBag.Search = searchkeyword;
-            ViewBag.MinPrice = minPrice;
-            ViewBag.MaxPrice = maxPrice;
             ViewBag.OrderBy = orderBy;
 
             ViewBag.TotalRecord = totalRecord;
